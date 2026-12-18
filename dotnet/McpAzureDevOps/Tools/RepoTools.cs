@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Text.Json;
 using McpAzureDevOps.Services;
 using ModelContextProtocol.Server;
 
@@ -303,6 +304,114 @@ public sealed class RepoTools
         return _client.PatchAsync(
             $"{Project(project)}_apis/git/repositories/{Uri.EscapeDataString(repositoryId)}/pullRequests/{pullRequestId}/threads/{threadId}",
             new { status });
+    }
+
+    [McpServerTool(Name = "repo_commit_file"), Description("Cria ou atualiza um arquivo em uma branch e commita (Git Pushes API).")]
+    public async Task<string> CommitFile(
+        string repositoryId,
+        string branchName,
+        string path,
+        string content,
+        string commitMessage,
+        bool confirm = true,
+        string? project = null)
+    {
+        _writes.EnsureAllowed("repo_commit_file", confirm);
+        var prefix = Project(project);
+        var repo = Uri.EscapeDataString(repositoryId);
+        var branch = NormalizeRef(branchName);
+        var filter = branch.StartsWith("refs/", StringComparison.OrdinalIgnoreCase) ? branch["refs/".Length..] : branch;
+        var refsJson = await _client.GetAsync($"{prefix}_apis/git/repositories/{repo}/refs", QueryParams.Of(("filter", filter)));
+        using var refs = JsonDocument.Parse(refsJson);
+        var oldObjectId = refs.RootElement.GetProperty("value")[0].GetProperty("objectId").GetString()
+            ?? throw new InvalidOperationException("Branch sem objectId.");
+
+        var itemPath = path.StartsWith('/') ? path : "/" + path;
+        var changeType = "add";
+        try
+        {
+            await _client.GetAsync($"{prefix}_apis/git/repositories/{repo}/items", QueryParams.Of(("path", itemPath), ("versionDescriptor.version", branchName)));
+            changeType = "edit";
+        }
+        catch (InvalidOperationException)
+        {
+            changeType = "add";
+        }
+
+        return await _client.PostAsync($"{prefix}_apis/git/repositories/{repo}/pushes", new
+        {
+            refUpdates = new[] { new { name = branch, oldObjectId } },
+            commits = new[]
+            {
+                new
+                {
+                    comment = commitMessage,
+                    changes = new[]
+                    {
+                        new
+                        {
+                            changeType,
+                            item = new { path = itemPath },
+                            newContent = new { content, contentType = "rawtext" },
+                        },
+                    },
+                },
+            },
+        });
+    }
+
+    [McpServerTool(Name = "repo_complete_pull_request"), Description("Completa (merge) um pull request se o source commit não mudou.")]
+    public async Task<string> CompletePullRequest(
+        string repositoryId,
+        int pullRequestId,
+        bool confirm = true,
+        string? project = null,
+        bool deleteSourceBranch = false,
+        string mergeStrategy = "noFastForward")
+    {
+        _writes.EnsureAllowed("repo_complete_pull_request", confirm);
+        var prefix = Project(project);
+        var current = await _client.GetAsync($"{prefix}_apis/git/repositories/{Uri.EscapeDataString(repositoryId)}/pullrequests/{pullRequestId}");
+        using var doc = JsonDocument.Parse(current);
+        var commitId = doc.RootElement.TryGetProperty("lastMergeSourceCommit", out var commit)
+            && commit.TryGetProperty("commitId", out var id)
+            ? id.GetString()
+            : null;
+        return await _client.PatchAsync(
+            $"{prefix}_apis/git/repositories/{Uri.EscapeDataString(repositoryId)}/pullrequests/{pullRequestId}",
+            new
+            {
+                status = "completed",
+                lastMergeSourceCommit = commitId is null ? null : new { commitId },
+                completionOptions = new { deleteSourceBranch, mergeStrategy },
+            });
+    }
+
+    [McpServerTool(Name = "repo_list_my_pull_requests"), Description("Lista pull requests do usuário autenticado na organização.")]
+    public async Task<string> ListMyPullRequests(string? status = "active", int? top = 25)
+    {
+        var connection = await _client.GetAsync("_apis/connectionData");
+        using var doc = JsonDocument.Parse(connection);
+        var creatorId = doc.RootElement.GetProperty("authenticatedUser").GetProperty("id").GetString();
+        return await _client.GetAsync("_apis/git/pullrequests", QueryParams.Of(
+            ("searchCriteria.creatorId", creatorId),
+            ("searchCriteria.status", status),
+            ("$top", top ?? 25)));
+    }
+
+    [McpServerTool(Name = "repo_list_pull_request_policies"), Description("Lista avaliações de branch policy de um pull request.")]
+    public async Task<string> ListPullRequestPolicies(string project, int pullRequestId)
+    {
+        var projectJson = await _client.GetAsync($"_apis/projects/{Uri.EscapeDataString(project)}");
+        using var doc = JsonDocument.Parse(projectJson);
+        var projectId = doc.RootElement.TryGetProperty("id", out var idEl)
+            ? idEl.ValueKind == JsonValueKind.String ? idEl.GetString() ?? project : idEl.ToString()
+            : project;
+        var artifactId = $"vstfs:///CodeReview/CodeReviewId/{projectId}/{pullRequestId}";
+        return await _client.GetAsync(
+            $"{Uri.EscapeDataString(project)}/_apis/policy/evaluations",
+            QueryParams.Of(("artifactId", artifactId)),
+            apiVersion: "7.1-preview.1");
     }
 
     [McpServerTool(Name = "repo_reply_to_comment"), Description("Responde a um comentário de PR.")]

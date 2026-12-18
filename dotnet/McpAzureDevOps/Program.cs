@@ -26,6 +26,7 @@ builder.Services.AddSingleton<TestPlanTools>();
 builder.Services.AddSingleton<WikiTools>();
 builder.Services.AddSingleton<WitTools>();
 builder.Services.AddSingleton<WorkTools>();
+builder.Services.AddSingleton<FlowTools>();
 builder.Services
     .AddMcpServer(options =>
     {

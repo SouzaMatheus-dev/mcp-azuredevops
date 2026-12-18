@@ -22,4 +22,4 @@ dotnet tool install --global McpAzureDevOps
 
 Repositório: https://github.com/SouzaMatheus-dev/mcp-azuredevops
 
-90 ferramentas. Escrita ligada por padrão. Licença MIT.
+96 ferramentas. Escrita ligada por padrão. Licença MIT.

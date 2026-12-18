@@ -10,7 +10,7 @@ Servidor MCP corporativo para **Azure DevOps Services** e **Azure DevOps Server*
 - Services: Entra ID (Authorization Code + PKCE / device code)
 - Server: Windows Integrated Authentication (Kerberos/NTLM)
 - PAT apenas como fallback explícito
-- **90 ferramentas** (repos, pipelines, work items, wiki, search, test plans, advanced security)
+- **96 ferramentas** (repos, pipelines, work items, wiki, search, test plans, advanced security + `start_work`)
 - Escrita **ligada** por padrão (work items, wikis, PRs, branches). `AZDO_ENABLE_WRITES=false` só se quiser modo somente leitura
 
 ## Pacote NuGet
@@ -88,7 +88,7 @@ O MCP usa o client ID do Azure CLI se nenhum app for informado. Empresas devem r
 
 ## Garantia local (sem SSO e sem tenant)
 
-A suíte dispara as **90 ferramentas** em processo contra HTTP simulado (`StubHandler`). Não abre navegador, não pede token e não fala com a Azure.
+A suíte dispara as **96 ferramentas** em processo contra HTTP simulado (`StubHandler`). Não abre navegador, não pede token e não fala com a Azure.
 
 ```powershell
 .\scripts\test-local.ps1
@@ -110,7 +110,7 @@ Isso cobre caminho REST, método HTTP, parsing de JSON e o opt-out de escrita (`
 |---|---|
 | [Instalação](docs/instalacao.md) | NuGet, requisitos, SSO |
 | [Configuração MCP](docs/configuracao-mcp.md) | Gemini, Cursor, Claude, VS Code |
-| [Ferramentas](docs/ferramentas.md) | Catálogo das 90 tools |
+| [Ferramentas](docs/ferramentas.md) | Catálogo das 96 tools |
 | [Publicação NuGet](docs/publicacao-nuget.md) | Pack e Trusted Publisher |
 
 ## Licença

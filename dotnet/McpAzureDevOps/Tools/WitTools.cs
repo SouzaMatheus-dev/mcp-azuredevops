@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Text;
 using System.Text.Json;
 using McpAzureDevOps.Services;
 using ModelContextProtocol.Server;
@@ -284,6 +285,51 @@ public sealed class WitTools
             $"{Uri.EscapeDataString(project)}/_apis/wit/workItems/{workItemId}/comments",
             new { text = comment, format },
             apiVersion: "7.1-preview.4");
+    }
+
+    [McpServerTool(Name = "wit_upload_attachment"), Description("Envia um anexo (texto ou Base64) e liga ao work item.")]
+    public async Task<string> UploadAttachment(
+        string project,
+        int workItemId,
+        string fileName,
+        string content,
+        bool confirm = true,
+        bool contentIsBase64 = false,
+        string? comment = null)
+    {
+        _writes.EnsureAllowed("wit_upload_attachment", confirm);
+        var bytes = contentIsBase64 ? Convert.FromBase64String(content) : Encoding.UTF8.GetBytes(content);
+        var uploaded = await _client.PostAsync(
+            "_apis/wit/attachments",
+            bytes,
+            QueryParams.Of(("fileName", fileName), ("uploadType", "Simple")),
+            contentType: "application/octet-stream");
+        using var doc = JsonDocument.Parse(uploaded);
+        var url = doc.RootElement.TryGetProperty("url", out var urlEl)
+            ? urlEl.GetString()
+            : null;
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            return uploaded;
+        }
+
+        return await _client.PatchAsync(
+            $"{Uri.EscapeDataString(project)}/_apis/wit/workitems/{workItemId}",
+            new[]
+            {
+                new
+                {
+                    op = "add",
+                    path = "/relations/-",
+                    value = new
+                    {
+                        rel = "AttachedFile",
+                        url,
+                        attributes = new { comment = comment ?? fileName },
+                    },
+                },
+            },
+            contentType: Patch);
     }
 
     [McpServerTool(Name = "wit_update_work_item_comment"), Description("Atualiza um comentário de work item.")]

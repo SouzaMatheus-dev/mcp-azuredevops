@@ -7,4 +7,4 @@ if ($LASTEXITCODE -ne 0) { throw "dotnet restore falhou." }
 dotnet test dotnet/McpAzureDevOps.Tests/McpAzureDevOps.Tests.csproj -c Release --no-restore --verbosity minimal
 if ($LASTEXITCODE -ne 0) { throw "Testes locais do Azure DevOps falharam." }
 
-Write-Host "OK: 90 ferramentas exercitadas localmente contra HTTP simulado (sem SSO)."
+Write-Host "OK: 96 ferramentas exercitadas localmente contra HTTP simulado (sem SSO)."

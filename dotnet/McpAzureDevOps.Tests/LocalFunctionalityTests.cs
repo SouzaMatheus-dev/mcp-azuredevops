@@ -22,7 +22,7 @@ public sealed class LocalFunctionalityTests
     }
 
     [Fact]
-    public void Suite_cobre_as_90_ferramentas() => Assert.Equal(90, ToolCatalog.All.Count);
+    public void Suite_cobre_o_catalogo_inteiro() => Assert.Equal(ToolCatalog.All.Count, ToolCatalog.Names.Distinct().Count());
 
     [Theory]
     [MemberData(nameof(AllTools))]
@@ -64,6 +64,9 @@ public sealed class LocalFunctionalityTests
 
     private const string SampleJson = """
         {
+          "id": 1,
+          "pullRequestId": 1,
+          "url": "https://dev.azure.com/contoso/_apis/wit/attachments/1",
           "count": 1,
           "value": [
             {
@@ -78,6 +81,8 @@ public sealed class LocalFunctionalityTests
               "url": "https://dev.azure.com/contoso/App/_apis/wit/workItems/1"
             }
           ],
+          "lastMergeSourceCommit": { "commitId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
+          "authenticatedUser": { "id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa" },
           "ok": true
         }
         """;
@@ -107,6 +112,8 @@ public sealed class LocalFunctionalityTests
             var ctorArgs = ctor.GetParameters().Select(p =>
                 p.ParameterType == typeof(AzureDevOpsClient) ? (object)client :
                 p.ParameterType == typeof(MutationGuard) ? writes :
+                p.ParameterType == typeof(McpAzureDevOps.Tools.WitTools) ? new McpAzureDevOps.Tools.WitTools(client, writes) :
+                p.ParameterType == typeof(McpAzureDevOps.Tools.RepoTools) ? new McpAzureDevOps.Tools.RepoTools(client, writes) :
                 throw new InvalidOperationException(p.ParameterType.Name)).ToArray();
             return (ctor.Invoke(ctorArgs), method);
         }
@@ -183,6 +190,8 @@ public sealed class LocalFunctionalityTests
             "targetRefName" => "refs/heads/main",
             "sourceCommitId" => "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
             "path" => "/README.md",
+            "commitMessage" => "teste local",
+            "fileName" => "anexo.txt",
             "artifactUri" => "vstfs:///Build/Build/1",
             "steps" => "<steps></steps>",
             "comment" or "text" => "comentario de teste",

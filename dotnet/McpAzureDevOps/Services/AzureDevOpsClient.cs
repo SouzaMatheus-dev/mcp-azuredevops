@@ -114,7 +114,12 @@ public sealed class AzureDevOpsClient
 
             if (body is not null)
             {
-                if (body is string raw && string.Equals(contentType, "text/plain", StringComparison.OrdinalIgnoreCase))
+                if (body is byte[] bytes)
+                {
+                    request.Content = new ByteArrayContent(bytes);
+                    request.Content.Headers.ContentType = new MediaTypeHeaderValue(contentType ?? "application/octet-stream");
+                }
+                else if (body is string raw && string.Equals(contentType, "text/plain", StringComparison.OrdinalIgnoreCase))
                 {
                     request.Content = new StringContent(raw, Encoding.UTF8, "text/plain");
                 }
