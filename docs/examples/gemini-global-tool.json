@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "azuredevops": {
+      "command": "mcp-azuredevops",
+      "env": {
+        "AZDO_ORG": "sua-org",
+        "AZDO_TENANT_ID": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+        "AZDO_ENABLE_WRITES": "false"
+      }
+    }
+  }
+}
