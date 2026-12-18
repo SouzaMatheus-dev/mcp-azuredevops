@@ -23,15 +23,28 @@ public sealed class ClientContractTests
     }
 
     [Fact]
+    public async Task Write_tool_runs_without_confirm()
+    {
+        var handler = new StubHandler { Response = """{"ok":true}""" };
+        var client = CreateClient(handler);
+        var tools = new RepoTools(client, new MutationGuard(client.Config));
+
+        var json = await tools.CreatePullRequest("repo", "refs/heads/a", "refs/heads/main", "titulo", confirm: false);
+
+        Assert.Contains("ok", json);
+        Assert.True(handler.Calls >= 1);
+    }
+
+    [Fact]
     public async Task Write_tool_is_blocked_without_flag()
     {
         var handler = new StubHandler();
-        var client = CreateClient(handler);
+        var client = CreateClient(handler, ("AZDO_ENABLE_WRITES", "false"));
         var writes = new MutationGuard(client.Config);
         var tools = new RepoTools(client, writes);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            tools.CreatePullRequest("repo", "refs/heads/a", "refs/heads/main", "titulo", confirm: true));
+            tools.CreatePullRequest("repo", "refs/heads/a", "refs/heads/main", "titulo"));
         Assert.Equal(0, handler.Calls);
     }
 

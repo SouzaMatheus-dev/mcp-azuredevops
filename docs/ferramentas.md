@@ -2,7 +2,7 @@
 
 Nomes MCP (o cliente prefixa o servidor, ex.: `mcp_azureDevOps_core_list_projects`).
 
-Mutação exige `AZDO_ENABLE_WRITES=true` e `confirm=true`.
+Escrita ligada por padrão. `AZDO_ENABLE_WRITES=false` deixa o servidor somente leitura.
 
 ## Advanced Security (2)
 

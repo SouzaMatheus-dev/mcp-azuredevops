@@ -11,7 +11,7 @@ Servidor MCP corporativo para **Azure DevOps Services** e **Azure DevOps Server*
 - Server: Windows Integrated Authentication (Kerberos/NTLM)
 - PAT apenas como fallback explícito
 - **90 ferramentas** (repos, pipelines, work items, wiki, search, test plans, advanced security)
-- Mutações **desligadas** por padrão (`AZDO_ENABLE_WRITES=false`)
+- Escrita **ligada** por padrão (work items, wikis, PRs, branches). `AZDO_ENABLE_WRITES=false` só se quiser modo somente leitura
 
 ## Pacote NuGet
 
@@ -35,8 +35,7 @@ Gemini / Cursor (`mcp.json`):
       "command": "mcp-azuredevops",
       "env": {
         "AZDO_ORG": "sua-org",
-        "AZDO_TENANT_ID": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
-        "AZDO_ENABLE_WRITES": "false"
+        "AZDO_TENANT_ID": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
       }
     }
   }
@@ -55,8 +54,7 @@ Na primeira chamada, o navegador abre o login corporativo. Tokens ficam no cache
       "env": {
         "AZDO_ORG": "DefaultCollection",
         "AZDO_BASE_URL": "https://tfs.empresa.local/DefaultCollection",
-        "AZDO_AUTH_MODE": "windows",
-        "AZDO_ENABLE_WRITES": "false"
+        "AZDO_AUTH_MODE": "windows"
       }
     }
   }
@@ -74,7 +72,7 @@ Na primeira chamada, o navegador abre o login corporativo. Tokens ficam no cache
 | `AZDO_TENANT_ID` | `organizations` | Tenant Entra ID |
 | `AZDO_CLIENT_ID` | Azure CLI público | App registration corporativa (recomendado) |
 | `AZDO_PAT` | — | Fallback PAT (não use se houver SSO) |
-| `AZDO_ENABLE_WRITES` | `false` | Libera ferramentas de escrita |
+| `AZDO_ENABLE_WRITES` | `true` | `false` deixa o servidor somente leitura |
 | `AZDO_ALLOW_HOSTS` | — | Hosts extras (vírgula) para Server |
 | `AZDO_API_VERSION` | `7.1` | Versão REST |
 | `AZDO_TIMEOUT_SECONDS` | `30` | Timeout HTTP |
@@ -88,12 +86,22 @@ Na primeira chamada, o navegador abre o login corporativo. Tokens ficam no cache
 
 O MCP usa o client ID do Azure CLI se nenhum app for informado. Empresas devem registrar o próprio app.
 
+## Garantia local (sem SSO e sem tenant)
+
+A suíte dispara as **90 ferramentas** em processo contra HTTP simulado (`StubHandler`). Não abre navegador, não pede token e não fala com a Azure.
+
+```powershell
+.\scripts\test-local.ps1
+```
+
+Isso cobre caminho REST, método HTTP, parsing de JSON e o opt-out de escrita (`AZDO_ENABLE_WRITES=false`). Não substitui um smoke no tenant real.
+
 ## Segurança
 
 - Identidade delegada: o MCP não eleva permissões
 - Allowlist de hosts + TLS obrigatório
 - Tokens no cache protegido do SO, nunca em stdout
-- Escrita exige `AZDO_ENABLE_WRITES=true` **e** `confirm=true`
+- Escrita é o caminho normal (work items, wiki, PR). `AZDO_ENABLE_WRITES=false` é opt-out somente leitura
 - Search, Advanced Security e Test Plans dependem da edição/licença
 
 ## Documentação

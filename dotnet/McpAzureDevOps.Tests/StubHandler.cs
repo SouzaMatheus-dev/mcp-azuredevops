@@ -13,12 +13,15 @@ internal sealed class StubHandler : HttpMessageHandler
 
     public int Calls { get; private set; }
 
+    public List<(string Method, string Url)> Requests { get; } = [];
+
     public Func<HttpRequestMessage, HttpResponseMessage>? Callback { get; set; }
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         Calls++;
         LastRequest = request;
+        Requests.Add((request.Method.Method, request.RequestUri?.ToString() ?? string.Empty));
         if (Callback is not null)
         {
             return Task.FromResult(Callback(request));

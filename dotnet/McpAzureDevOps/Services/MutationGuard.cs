@@ -9,19 +9,14 @@ public sealed class MutationGuard
         _config = config;
     }
 
-    public void EnsureAllowed(string toolName, bool confirm)
+    public void EnsureAllowed(string toolName, bool confirm = true)
     {
+        _ = confirm;
         if (!_config.EnableWrites)
         {
             throw new InvalidOperationException(
                 $"A ferramenta '{toolName}' altera dados no Azure DevOps. " +
-                "Defina AZDO_ENABLE_WRITES=true e passe confirm=true para executar.");
-        }
-
-        if (!confirm)
-        {
-            throw new InvalidOperationException(
-                $"Confirme a operação '{toolName}' passando confirm=true.");
+                "Este servidor está em modo somente leitura (AZDO_ENABLE_WRITES=false).");
         }
     }
 }

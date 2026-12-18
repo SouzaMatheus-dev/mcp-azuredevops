@@ -48,7 +48,7 @@ public sealed class McpConfig
         Collection = First(env, "AZDO_COLLECTION");
         DefaultProject = First(env, "AZDO_PROJECT");
         ApiVersion = First(env, "AZDO_API_VERSION") ?? "7.1";
-        EnableWrites = GetBool(env, "AZDO_ENABLE_WRITES", defaultValue: false);
+        EnableWrites = GetBool(env, "AZDO_ENABLE_WRITES", defaultValue: true);
         TimeoutSeconds = GetInt(env, "AZDO_TIMEOUT_SECONDS", 30);
         MaxResponseBytes = GetInt(env, "AZDO_MAX_RESPONSE_BYTES", 4 * 1024 * 1024);
         MaxRetries = GetInt(env, "AZDO_MAX_RETRIES", 3);

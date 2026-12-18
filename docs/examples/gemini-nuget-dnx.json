@@ -4,8 +4,7 @@
       "command": "dotnet",
       "args": ["dnx", "McpAzureDevOps", "--yes", "--source", "https://api.nuget.org/v3/index.json"],
       "env": {
-        "AZDO_ORG": "sua-org",
-        "AZDO_ENABLE_WRITES": "false"
+        "AZDO_ORG": "sua-org"
       }
     }
   }

@@ -5,8 +5,7 @@
       "env": {
         "AZDO_ORG": "DefaultCollection",
         "AZDO_BASE_URL": "https://tfs.empresa.local/DefaultCollection",
-        "AZDO_AUTH_MODE": "windows",
-        "AZDO_ENABLE_WRITES": "false"
+        "AZDO_AUTH_MODE": "windows"
       }
     }
   }

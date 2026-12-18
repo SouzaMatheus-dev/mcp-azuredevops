@@ -52,11 +52,11 @@ public sealed class RepoTools
         return _client.GetAsync($"{Project(project)}_apis/git/repositories/{Uri.EscapeDataString(repositoryId)}/refs", QueryParams.Of(("filter", filter)));
     }
 
-    [McpServerTool(Name = "repo_create_branch"), Description("Cria uma branch. Requer AZDO_ENABLE_WRITES=true e confirm=true.")]
+    [McpServerTool(Name = "repo_create_branch"), Description("Cria uma branch.")]
     public async Task<string> CreateBranch(
         string repositoryId,
         string branchName,
-        bool confirm = false,
+        bool confirm = true,
         string? project = null,
         string? sourceBranchName = null,
         string? sourceCommitId = null)
@@ -194,13 +194,13 @@ public sealed class RepoTools
     public Task<string> ListPullRequestThreadComments(string repositoryId, int pullRequestId, int threadId, string? project = null) =>
         _client.GetAsync($"{Project(project)}_apis/git/repositories/{Uri.EscapeDataString(repositoryId)}/pullRequests/{pullRequestId}/threads/{threadId}/comments");
 
-    [McpServerTool(Name = "repo_create_pull_request"), Description("Cria um pull request. Requer AZDO_ENABLE_WRITES=true e confirm=true.")]
+    [McpServerTool(Name = "repo_create_pull_request"), Description("Cria um pull request.")]
     public Task<string> CreatePullRequest(
         string repositoryId,
         string sourceRefName,
         string targetRefName,
         string title,
-        bool confirm = false,
+        bool confirm = true,
         string? project = null,
         string? description = null,
         bool? isDraft = null,
@@ -221,11 +221,11 @@ public sealed class RepoTools
         return _client.PostAsync($"{Project(project)}_apis/git/repositories/{Uri.EscapeDataString(repositoryId)}/pullrequests", body);
     }
 
-    [McpServerTool(Name = "repo_update_pull_request"), Description("Atualiza um pull request. Requer AZDO_ENABLE_WRITES=true e confirm=true.")]
+    [McpServerTool(Name = "repo_update_pull_request"), Description("Atualiza um pull request.")]
     public Task<string> UpdatePullRequest(
         string repositoryId,
         int pullRequestId,
-        bool confirm = false,
+        bool confirm = true,
         string? project = null,
         string? title = null,
         string? description = null,
@@ -239,13 +239,13 @@ public sealed class RepoTools
             new { title, description, status, isDraft, targetRefName });
     }
 
-    [McpServerTool(Name = "repo_update_pull_request_reviewers"), Description("Adiciona ou remove reviewers de um PR. Requer AZDO_ENABLE_WRITES=true e confirm=true.")]
+    [McpServerTool(Name = "repo_update_pull_request_reviewers"), Description("Adiciona ou remove reviewers de um PR.")]
     public Task<string> UpdatePullRequestReviewers(
         string repositoryId,
         int pullRequestId,
         string reviewerIds,
         string action,
-        bool confirm = false,
+        bool confirm = true,
         string? project = null)
     {
         _writes.EnsureAllowed("repo_update_pull_request_reviewers", confirm);
@@ -259,8 +259,8 @@ public sealed class RepoTools
         return _client.PostAsync($"{Project(project)}_apis/git/repositories/{Uri.EscapeDataString(repositoryId)}/pullRequests/{pullRequestId}/reviewers", body);
     }
 
-    [McpServerTool(Name = "repo_vote_pull_request"), Description("Vota em um pull request (-10, -5, 0, 5, 10). Requer AZDO_ENABLE_WRITES=true e confirm=true.")]
-    public Task<string> VotePullRequest(string repositoryId, int pullRequestId, int vote, bool confirm = false, string? project = null, string? reviewerId = "me")
+    [McpServerTool(Name = "repo_vote_pull_request"), Description("Vota em um pull request (-10, -5, 0, 5, 10).")]
+    public Task<string> VotePullRequest(string repositoryId, int pullRequestId, int vote, bool confirm = true, string? project = null, string? reviewerId = "me")
     {
         _writes.EnsureAllowed("repo_vote_pull_request", confirm);
         return _client.PutAsync(
@@ -268,12 +268,12 @@ public sealed class RepoTools
             new { vote });
     }
 
-    [McpServerTool(Name = "repo_create_pull_request_thread"), Description("Cria uma thread de comentário no PR. Requer AZDO_ENABLE_WRITES=true e confirm=true.")]
+    [McpServerTool(Name = "repo_create_pull_request_thread"), Description("Cria uma thread de comentário no PR.")]
     public Task<string> CreatePullRequestThread(
         string repositoryId,
         int pullRequestId,
         string content,
-        bool confirm = false,
+        bool confirm = true,
         string? project = null,
         string? filePath = null,
         int? rightFileStartLine = null,
@@ -296,8 +296,8 @@ public sealed class RepoTools
             new { comments = new[] { new { content, commentType = 1 } }, status, threadContext = context });
     }
 
-    [McpServerTool(Name = "repo_update_pull_request_thread"), Description("Atualiza o status de uma thread de PR. Requer AZDO_ENABLE_WRITES=true e confirm=true.")]
-    public Task<string> UpdatePullRequestThread(string repositoryId, int pullRequestId, int threadId, bool confirm = false, string? project = null, string? status = null)
+    [McpServerTool(Name = "repo_update_pull_request_thread"), Description("Atualiza o status de uma thread de PR.")]
+    public Task<string> UpdatePullRequestThread(string repositoryId, int pullRequestId, int threadId, bool confirm = true, string? project = null, string? status = null)
     {
         _writes.EnsureAllowed("repo_update_pull_request_thread", confirm);
         return _client.PatchAsync(
@@ -305,8 +305,8 @@ public sealed class RepoTools
             new { status });
     }
 
-    [McpServerTool(Name = "repo_reply_to_comment"), Description("Responde a um comentário de PR. Requer AZDO_ENABLE_WRITES=true e confirm=true.")]
-    public Task<string> ReplyToComment(string repositoryId, int pullRequestId, int threadId, string content, bool confirm = false, string? project = null)
+    [McpServerTool(Name = "repo_reply_to_comment"), Description("Responde a um comentário de PR.")]
+    public Task<string> ReplyToComment(string repositoryId, int pullRequestId, int threadId, string content, bool confirm = true, string? project = null)
     {
         _writes.EnsureAllowed("repo_reply_to_comment", confirm);
         return _client.PostAsync(

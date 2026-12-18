@@ -35,6 +35,14 @@ AZDO_AUTH_MODE=device
 
 O código aparece no stderr do cliente MCP.
 
+## Testes locais (sem SSO)
+
+```powershell
+.\scripts\test-local.ps1
+```
+
+Exercita as 90 ferramentas contra HTTP simulado. Não precisa de organização Azure DevOps nem de login Entra.
+
 ## Logout / limpar cache
 
 Apague `%LOCALAPPDATA%\McpAzureDevOps\` e o cache nomeado `McpAzureDevOps` do Windows.

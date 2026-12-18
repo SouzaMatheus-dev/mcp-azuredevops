@@ -13,8 +13,7 @@ dotnet tool install --global McpAzureDevOps
       "command": "mcp-azuredevops",
       "env": {
         "AZDO_ORG": "sua-org",
-        "AZDO_TENANT_ID": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
-        "AZDO_ENABLE_WRITES": "false"
+        "AZDO_TENANT_ID": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
       }
     }
   }
@@ -23,4 +22,4 @@ dotnet tool install --global McpAzureDevOps
 
 Repositório: https://github.com/SouzaMatheus-dev/mcp-azuredevops
 
-90 ferramentas. Mutações desligadas por padrão. Licença MIT.
+90 ferramentas. Escrita ligada por padrão. Licença MIT.

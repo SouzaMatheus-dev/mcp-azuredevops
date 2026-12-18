@@ -141,14 +141,14 @@ public sealed class PipelinesTools
             ("artifactName", artifactName),
             ("$format", "json")));
 
-    [McpServerTool(Name = "pipelines_create_pipeline"), Description("Cria uma pipeline YAML. Requer AZDO_ENABLE_WRITES=true e confirm=true.")]
+    [McpServerTool(Name = "pipelines_create_pipeline"), Description("Cria uma pipeline YAML.")]
     public Task<string> CreatePipeline(
         string project,
         string name,
         string yamlPath,
         string repositoryType,
         string repositoryName,
-        bool confirm = false,
+        bool confirm = true,
         string? folder = null,
         string? repositoryConnectionId = null,
         string? repositoryId = null)
@@ -174,11 +174,11 @@ public sealed class PipelinesTools
         return _client.PostAsync($"{Uri.EscapeDataString(project)}/_apis/pipelines", body, apiVersion: "7.1");
     }
 
-    [McpServerTool(Name = "pipelines_run_pipeline"), Description("Dispara uma execução de pipeline. Requer AZDO_ENABLE_WRITES=true e confirm=true.")]
+    [McpServerTool(Name = "pipelines_run_pipeline"), Description("Dispara uma execução de pipeline.")]
     public Task<string> RunPipeline(
         string project,
         int pipelineId,
-        bool confirm = false,
+        bool confirm = true,
         int? pipelineVersion = null,
         bool? previewRun = null,
         string? resources = null,
@@ -204,13 +204,13 @@ public sealed class PipelinesTools
             apiVersion: "7.1");
     }
 
-    [McpServerTool(Name = "pipelines_update_build_stage"), Description("Atualiza o estágio de um build (cancel/retry/run). Requer AZDO_ENABLE_WRITES=true e confirm=true.")]
+    [McpServerTool(Name = "pipelines_update_build_stage"), Description("Atualiza o estágio de um build (cancel/retry/run).")]
     public Task<string> UpdateBuildStage(
         string project,
         int buildId,
         string stageName,
         string status,
-        bool confirm = false,
+        bool confirm = true,
         bool? forceRetryAllJobs = null)
     {
         _writes.EnsureAllowed("pipelines_update_build_stage", confirm);

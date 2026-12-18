@@ -35,12 +35,12 @@ public sealed class TestPlanTools
     public Task<string> ShowTestResultsFromBuildId(string project, int buildid) =>
         _client.GetAsync($"{Uri.EscapeDataString(project)}/_apis/test/runs", QueryParams.Of(("buildId", buildid)));
 
-    [McpServerTool(Name = "testplan_create_test_plan"), Description("Cria um test plan. Requer AZDO_ENABLE_WRITES=true e confirm=true.")]
+    [McpServerTool(Name = "testplan_create_test_plan"), Description("Cria um test plan.")]
     public Task<string> CreateTestPlan(
         string project,
         string name,
         string iteration,
-        bool confirm = false,
+        bool confirm = true,
         string? areaPath = null,
         string? description = null,
         string? startDate = null,
@@ -58,8 +58,8 @@ public sealed class TestPlanTools
         }, apiVersion: "7.1");
     }
 
-    [McpServerTool(Name = "testplan_create_test_suite"), Description("Cria uma test suite. Requer AZDO_ENABLE_WRITES=true e confirm=true.")]
-    public Task<string> CreateTestSuite(string project, int planId, int parentSuiteId, string name, bool confirm = false)
+    [McpServerTool(Name = "testplan_create_test_suite"), Description("Cria uma test suite.")]
+    public Task<string> CreateTestSuite(string project, int planId, int parentSuiteId, string name, bool confirm = true)
     {
         _writes.EnsureAllowed("testplan_create_test_suite", confirm);
         return _client.PostAsync($"{Uri.EscapeDataString(project)}/_apis/testplan/Plans/{planId}/suites", new
@@ -70,8 +70,8 @@ public sealed class TestPlanTools
         }, apiVersion: "7.1");
     }
 
-    [McpServerTool(Name = "testplan_add_test_cases_to_suite"), Description("Adiciona test cases a uma suite. Requer AZDO_ENABLE_WRITES=true e confirm=true.")]
-    public Task<string> AddTestCasesToSuite(string project, int planId, int suiteId, string testCaseIds, bool confirm = false)
+    [McpServerTool(Name = "testplan_add_test_cases_to_suite"), Description("Adiciona test cases a uma suite.")]
+    public Task<string> AddTestCasesToSuite(string project, int planId, int suiteId, string testCaseIds, bool confirm = true)
     {
         _writes.EnsureAllowed("testplan_add_test_cases_to_suite", confirm);
         return _client.PostAsync(
@@ -80,11 +80,11 @@ public sealed class TestPlanTools
             apiVersion: "7.1");
     }
 
-    [McpServerTool(Name = "testplan_create_test_case"), Description("Cria um work item do tipo Test Case. Requer AZDO_ENABLE_WRITES=true e confirm=true.")]
+    [McpServerTool(Name = "testplan_create_test_case"), Description("Cria um work item do tipo Test Case.")]
     public Task<string> CreateTestCase(
         string project,
         string title,
-        bool confirm = false,
+        bool confirm = true,
         string? areaPath = null,
         string? iterationPath = null,
         int? priority = null,
@@ -105,8 +105,8 @@ public sealed class TestPlanTools
             contentType: "application/json-patch+json");
     }
 
-    [McpServerTool(Name = "testplan_update_test_case_steps"), Description("Atualiza os passos de um test case. Requer AZDO_ENABLE_WRITES=true e confirm=true.")]
-    public Task<string> UpdateTestCaseSteps(int id, string steps, bool confirm = false, string? project = null)
+    [McpServerTool(Name = "testplan_update_test_case_steps"), Description("Atualiza os passos de um test case.")]
+    public Task<string> UpdateTestCaseSteps(int id, string steps, bool confirm = true, string? project = null)
     {
         _writes.EnsureAllowed("testplan_update_test_case_steps", confirm);
         var prefix = string.IsNullOrWhiteSpace(project) ? string.Empty : Uri.EscapeDataString(project) + "/";

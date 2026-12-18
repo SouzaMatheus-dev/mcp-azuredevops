@@ -104,8 +104,8 @@ public sealed class WitTools
             ("timePrecision", timePrecision)));
     }
 
-    [McpServerTool(Name = "wit_create_work_item"), Description("Cria um work item. fields é JSON {campo:valor}. Requer AZDO_ENABLE_WRITES=true e confirm=true.")]
-    public Task<string> CreateWorkItem(string project, string workItemType, string fields, bool confirm = false)
+    [McpServerTool(Name = "wit_create_work_item"), Description("Cria um work item. fields é JSON {campo:valor}.")]
+    public Task<string> CreateWorkItem(string project, string workItemType, string fields, bool confirm = true)
     {
         _writes.EnsureAllowed("wit_create_work_item", confirm);
         return _client.PostAsync(
@@ -114,16 +114,16 @@ public sealed class WitTools
             contentType: Patch);
     }
 
-    [McpServerTool(Name = "wit_update_work_item"), Description("Atualiza campos de um work item. updates é JSON {campo:valor}. Requer AZDO_ENABLE_WRITES=true e confirm=true.")]
-    public Task<string> UpdateWorkItem(int id, string updates, bool confirm = false, string? project = null)
+    [McpServerTool(Name = "wit_update_work_item"), Description("Atualiza campos de um work item. updates é JSON {campo:valor}.")]
+    public Task<string> UpdateWorkItem(int id, string updates, bool confirm = true, string? project = null)
     {
         _writes.EnsureAllowed("wit_update_work_item", confirm);
         var prefix = string.IsNullOrWhiteSpace(project) ? string.Empty : Uri.EscapeDataString(project) + "/";
         return _client.PatchAsync($"{prefix}_apis/wit/workitems/{id}", ToPatch(updates), contentType: Patch);
     }
 
-    [McpServerTool(Name = "wit_update_work_items_batch"), Description("Atualiza work items em lote. JSON: [{id,fields:{}}]. Requer AZDO_ENABLE_WRITES=true e confirm=true.")]
-    public Task<string> UpdateWorkItemsBatch(string updates, bool confirm = false)
+    [McpServerTool(Name = "wit_update_work_items_batch"), Description("Atualiza work items em lote. JSON: [{id,fields:{}}].")]
+    public Task<string> UpdateWorkItemsBatch(string updates, bool confirm = true)
     {
         _writes.EnsureAllowed("wit_update_work_items_batch", confirm);
         using var doc = JsonDocument.Parse(updates);
@@ -143,8 +143,8 @@ public sealed class WitTools
         return _client.PatchAsync("_apis/wit/$batch", batch);
     }
 
-    [McpServerTool(Name = "wit_add_child_work_items"), Description("Cria filhos sob um work item. items é JSON [{title,...}]. Requer AZDO_ENABLE_WRITES=true e confirm=true.")]
-    public async Task<string> AddChildWorkItems(int parentId, string project, string workItemType, string items, bool confirm = false)
+    [McpServerTool(Name = "wit_add_child_work_items"), Description("Cria filhos sob um work item. items é JSON [{title,...}].")]
+    public async Task<string> AddChildWorkItems(int parentId, string project, string workItemType, string items, bool confirm = true)
     {
         _writes.EnsureAllowed("wit_add_child_work_items", confirm);
         using var doc = JsonDocument.Parse(items);
@@ -171,8 +171,8 @@ public sealed class WitTools
         return "[" + string.Join(",", results) + "]";
     }
 
-    [McpServerTool(Name = "wit_work_items_link"), Description("Liga work items. JSON: [{id,targetId,rel}]. Requer AZDO_ENABLE_WRITES=true e confirm=true.")]
-    public async Task<string> WorkItemsLink(string project, string updates, bool confirm = false)
+    [McpServerTool(Name = "wit_work_items_link"), Description("Liga work items. JSON: [{id,targetId,rel}].")]
+    public async Task<string> WorkItemsLink(string project, string updates, bool confirm = true)
     {
         _writes.EnsureAllowed("wit_work_items_link", confirm);
         using var doc = JsonDocument.Parse(updates);
@@ -203,8 +203,8 @@ public sealed class WitTools
         return "[" + string.Join(",", results) + "]";
     }
 
-    [McpServerTool(Name = "wit_work_item_unlink"), Description("Remove links de um work item. Requer AZDO_ENABLE_WRITES=true e confirm=true.")]
-    public async Task<string> WorkItemUnlink(string project, int id, bool confirm = false, string? type = null, string? url = null)
+    [McpServerTool(Name = "wit_work_item_unlink"), Description("Remove links de um work item.")]
+    public async Task<string> WorkItemUnlink(string project, int id, bool confirm = true, string? type = null, string? url = null)
     {
         _writes.EnsureAllowed("wit_work_item_unlink", confirm);
         var current = await _client.GetAsync($"{Uri.EscapeDataString(project)}/_apis/wit/workitems/{id}", QueryParams.Of(("$expand", "relations")));
@@ -231,11 +231,11 @@ public sealed class WitTools
         return await _client.PatchAsync($"{Uri.EscapeDataString(project)}/_apis/wit/workitems/{id}", ops, contentType: Patch);
     }
 
-    [McpServerTool(Name = "wit_add_artifact_link"), Description("Adiciona link de artefato (commit, build, PR, branch) a um work item. Requer AZDO_ENABLE_WRITES=true e confirm=true.")]
+    [McpServerTool(Name = "wit_add_artifact_link"), Description("Adiciona link de artefato (commit, build, PR, branch) a um work item.")]
     public Task<string> AddArtifactLink(
         int workItemId,
         string project,
-        bool confirm = false,
+        bool confirm = true,
         string? artifactUri = null,
         string? branchName = null,
         int? buildId = null,
@@ -272,12 +272,12 @@ public sealed class WitTools
             contentType: Patch);
     }
 
-    [McpServerTool(Name = "wit_link_work_item_to_pull_request"), Description("Liga um work item a um pull request. Requer AZDO_ENABLE_WRITES=true e confirm=true.")]
-    public Task<string> LinkWorkItemToPullRequest(string projectId, string repositoryId, int pullRequestId, int workItemId, bool confirm = false, string? pullRequestProjectId = null) =>
+    [McpServerTool(Name = "wit_link_work_item_to_pull_request"), Description("Liga um work item a um pull request.")]
+    public Task<string> LinkWorkItemToPullRequest(string projectId, string repositoryId, int pullRequestId, int workItemId, bool confirm = true, string? pullRequestProjectId = null) =>
         AddArtifactLink(workItemId, projectId, confirm, pullRequestId: pullRequestId, repositoryId: repositoryId, projectId: pullRequestProjectId ?? projectId);
 
-    [McpServerTool(Name = "wit_add_work_item_comment"), Description("Adiciona comentário a um work item. Requer AZDO_ENABLE_WRITES=true e confirm=true.")]
-    public Task<string> AddWorkItemComment(string project, int workItemId, string comment, bool confirm = false, string? format = "markdown")
+    [McpServerTool(Name = "wit_add_work_item_comment"), Description("Adiciona comentário a um work item.")]
+    public Task<string> AddWorkItemComment(string project, int workItemId, string comment, bool confirm = true, string? format = "markdown")
     {
         _writes.EnsureAllowed("wit_add_work_item_comment", confirm);
         return _client.PostAsync(
@@ -286,8 +286,8 @@ public sealed class WitTools
             apiVersion: "7.1-preview.4");
     }
 
-    [McpServerTool(Name = "wit_update_work_item_comment"), Description("Atualiza um comentário de work item. Requer AZDO_ENABLE_WRITES=true e confirm=true.")]
-    public Task<string> UpdateWorkItemComment(string project, int workItemId, int commentId, string text, bool confirm = false)
+    [McpServerTool(Name = "wit_update_work_item_comment"), Description("Atualiza um comentário de work item.")]
+    public Task<string> UpdateWorkItemComment(string project, int workItemId, int commentId, string text, bool confirm = true)
     {
         _writes.EnsureAllowed("wit_update_work_item_comment", confirm);
         return _client.PatchAsync(

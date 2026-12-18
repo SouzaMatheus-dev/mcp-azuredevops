@@ -73,12 +73,12 @@ public sealed class WikiTools
             ("includeContent", true)));
     }
 
-    [McpServerTool(Name = "wiki_create_or_update_page"), Description("Cria ou atualiza uma página wiki. Requer AZDO_ENABLE_WRITES=true e confirm=true.")]
+    [McpServerTool(Name = "wiki_create_or_update_page"), Description("Cria ou atualiza uma página wiki.")]
     public Task<string> CreateOrUpdatePage(
         string wikiIdentifier,
         string path,
         string content,
-        bool confirm = false,
+        bool confirm = true,
         string? project = null,
         string? branch = null,
         string? etag = null)

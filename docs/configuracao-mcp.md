@@ -11,8 +11,7 @@ Arquivo: `%USERPROFILE%\.cursor\mcp.json`
       "command": "mcp-azuredevops",
       "env": {
         "AZDO_ORG": "sua-org",
-        "AZDO_TENANT_ID": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
-        "AZDO_ENABLE_WRITES": "false"
+        "AZDO_TENANT_ID": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
       }
     }
   }
@@ -38,8 +37,7 @@ Arquivo: `.vscode/mcp.json`
       "type": "stdio",
       "command": "mcp-azuredevops",
       "env": {
-        "AZDO_ORG": "sua-org",
-        "AZDO_ENABLE_WRITES": "false"
+        "AZDO_ORG": "sua-org"
       }
     }
   }

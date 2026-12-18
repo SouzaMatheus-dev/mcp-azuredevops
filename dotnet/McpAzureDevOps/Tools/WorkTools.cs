@@ -40,8 +40,8 @@ public sealed class WorkTools
     public Task<string> GetIterationCapacities(string project, string iterationId) =>
         _client.GetAsync($"{Uri.EscapeDataString(project)}/_apis/work/iterations/{Uri.EscapeDataString(iterationId)}/capacities", apiVersion: "7.1-preview.1");
 
-    [McpServerTool(Name = "work_create_iterations"), Description("Cria iterações no projeto. JSON: [{name,startDate,finishDate}]. Requer AZDO_ENABLE_WRITES=true e confirm=true.")]
-    public async Task<string> CreateIterations(string project, string iterations, bool confirm = false)
+    [McpServerTool(Name = "work_create_iterations"), Description("Cria iterações no projeto. JSON: [{name,startDate,finishDate}].")]
+    public async Task<string> CreateIterations(string project, string iterations, bool confirm = true)
     {
         _writes.EnsureAllowed("work_create_iterations", confirm);
         using var doc = JsonDocument.Parse(iterations);
@@ -64,22 +64,22 @@ public sealed class WorkTools
         return "[" + string.Join(",", results) + "]";
     }
 
-    [McpServerTool(Name = "work_assign_iterations"), Description("Atribui iterações a um time. JSON: [{id,path}]. Requer AZDO_ENABLE_WRITES=true e confirm=true.")]
-    public Task<string> AssignIterations(string project, string team, string iterations, bool confirm = false)
+    [McpServerTool(Name = "work_assign_iterations"), Description("Atribui iterações a um time. JSON: [{id,path}].")]
+    public Task<string> AssignIterations(string project, string team, string iterations, bool confirm = true)
     {
         _writes.EnsureAllowed("work_assign_iterations", confirm);
         var items = JsonSerializer.Deserialize<object>(iterations, JsonUtil.Options);
         return _client.PostAsync($"{Uri.EscapeDataString(project)}/{Uri.EscapeDataString(team)}/_apis/work/teamsettings/iterations", items);
     }
 
-    [McpServerTool(Name = "work_update_team_capacity"), Description("Atualiza capacidade de um membro. Requer AZDO_ENABLE_WRITES=true e confirm=true.")]
+    [McpServerTool(Name = "work_update_team_capacity"), Description("Atualiza capacidade de um membro.")]
     public Task<string> UpdateTeamCapacity(
         string project,
         string team,
         string teamMemberId,
         string iterationId,
         string activities,
-        bool confirm = false,
+        bool confirm = true,
         string? daysOff = null)
     {
         _writes.EnsureAllowed("work_update_team_capacity", confirm);

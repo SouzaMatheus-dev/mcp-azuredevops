@@ -24,20 +24,19 @@ public sealed class SecurityTests
     }
 
     [Fact]
-    public void Mutation_guard_blocks_writes_by_default()
+    public void Mutation_guard_allows_writes_by_default()
     {
-        var config = NewConfig();
-        var guard = new MutationGuard(config);
-        Assert.Throws<InvalidOperationException>(() => guard.EnsureAllowed("repo_create_branch", confirm: true));
+        var guard = new MutationGuard(NewConfig());
+        guard.EnsureAllowed("repo_create_branch", confirm: false);
+        guard.EnsureAllowed("wit_create_work_item");
     }
 
     [Fact]
-    public void Mutation_guard_requires_explicit_confirm()
+    public void Mutation_guard_opt_out_somente_leitura()
     {
-        var config = NewConfig(("AZDO_ENABLE_WRITES", "true"));
-        var guard = new MutationGuard(config);
-        Assert.Throws<InvalidOperationException>(() => guard.EnsureAllowed("repo_create_branch", confirm: false));
-        guard.EnsureAllowed("repo_create_branch", confirm: true);
+        var guard = new MutationGuard(NewConfig(("AZDO_ENABLE_WRITES", "false")));
+        var ex = Assert.Throws<InvalidOperationException>(() => guard.EnsureAllowed("repo_create_branch"));
+        Assert.Contains("AZDO_ENABLE_WRITES", ex.Message);
     }
 
     [Fact]

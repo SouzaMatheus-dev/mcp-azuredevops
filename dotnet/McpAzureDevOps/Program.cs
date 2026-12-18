@@ -31,7 +31,8 @@ builder.Services
     {
         options.ServerInstructions =
             "Especialista em Azure DevOps corporativo. Use SSO Entra ID (Services) ou Windows Integrated (Server). " +
-            "Ferramentas de escrita exigem AZDO_ENABLE_WRITES=true e confirm=true. " +
+            "Crie work items, PRs, wikis, branches e pipelines com a identidade SSO. " +
+            "AZDO_ENABLE_WRITES=false deixa o servidor somente leitura. " +
             "Comece por core_list_projects e core_list_project_teams. " +
             "Não invente IDs: descubra projetos, repositórios, pipelines e work items pelas ferramentas de listagem.";
     })
