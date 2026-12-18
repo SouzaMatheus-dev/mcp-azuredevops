@@ -1,25 +1,7 @@
 # McpAzureDevOps
 
-Servidor MCP corporativo para Azure DevOps Services e Server com SSO Entra ID / Windows Integrated Authentication.
+O README publicado no GitHub e no NuGet é o da **raiz do repositório**:
 
-```powershell
-dotnet tool install --global McpAzureDevOps
-```
+https://github.com/SouzaMatheus-dev/mcp-azuredevops#readme
 
-```json
-{
-  "mcpServers": {
-    "azuredevops": {
-      "command": "mcp-azuredevops",
-      "env": {
-        "AZDO_ORG": "sua-org",
-        "AZDO_TENANT_ID": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-      }
-    }
-  }
-}
-```
-
-Repositório: https://github.com/SouzaMatheus-dev/mcp-azuredevops
-
-96 ferramentas. Escrita ligada por padrão. Licença MIT.
+Esse arquivo é empacotado como `PackageReadmeFile`. Não duplique conteúdo aqui.

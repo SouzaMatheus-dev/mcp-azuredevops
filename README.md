@@ -1,32 +1,108 @@
-# MCP-AzureDevOps
+# McpAzureDevOps
 
 [![NuGet](https://img.shields.io/nuget/v/McpAzureDevOps?logo=nuget&logoColor=white&label=NuGet&color=004880)](https://www.nuget.org/packages/McpAzureDevOps)
 [![.NET](https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/download/dotnet/8.0)
-[![MCP](https://img.shields.io/badge/MCP-1.4-111111)](https://modelcontextprotocol.io)
-[![License](https://img.shields.io/github/license/SouzaMatheus-dev/mcp-azuredevops?color=blue)](LICENSE)
+[![MCP](https://img.shields.io/badge/MCP-stdio-111111)](https://modelcontextprotocol.io)
+[![License](https://img.shields.io/github/license/SouzaMatheus-dev/mcp-azuredevops?color=blue)](https://github.com/SouzaMatheus-dev/mcp-azuredevops/blob/main/LICENSE)
 
-Servidor MCP corporativo para **Azure DevOps Services** e **Azure DevOps Server** com **SSO delegado**.
+Servidor MCP (Model Context Protocol) **stdio** para **Azure DevOps Services** e **Azure DevOps Server**.
+Pacote NuGet: [`McpAzureDevOps`](https://www.nuget.org/packages/McpAzureDevOps). Comando: `mcp-azuredevops`. **96 ferramentas**.
 
-- Services: Entra ID (Authorization Code + PKCE / device code)
-- Server: Windows Integrated Authentication (Kerberos/NTLM)
-- PAT apenas como fallback explícito
-- **96 ferramentas** (repos, pipelines, work items, wiki, search, test plans, advanced security + `start_work`)
-- Escrita **ligada** por padrão (work items, wikis, PRs, branches). `AZDO_ENABLE_WRITES=false` só se quiser modo somente leitura
-
-## Pacote NuGet
-
-| Instalação | Comando | SDK |
+| Edição | Autenticação | URL |
 |---|---|---|
-| **Global tool** | `dotnet tool install --global McpAzureDevOps` | .NET **8+** |
-| **dotnet dnx** | `dotnet dnx McpAzureDevOps --yes` | .NET **10+** |
+| **Services** (nuvem) | SSO Entra ID (navegador, PKCE). Device code se não houver browser. | `https://dev.azure.com/{org}` |
+| **Server** (on-premises) | Windows Integrated (Kerberos/NTLM) | `AZDO_BASE_URL` HTTPS da collection |
+| Fallback | PAT só se `AZDO_AUTH_MODE=pat` ou `AZDO_PAT` no Server | — |
 
-## Início rápido (Services + SSO)
+Escrita **ligada por padrão** (PBI, wiki, PR, branch). `AZDO_ENABLE_WRITES=false` deixa somente leitura.
+O MCP usa a identidade do usuário logado; **não eleva permissão**.
+
+Repositório: https://github.com/SouzaMatheus-dev/mcp-azuredevops
+
+---
+
+## Instruções para o agente de IA (leia e execute)
+
+Se o usuário colar este README, o link do GitHub ou o pacote NuGet, configure o MCP **sem inventar org/tenant**.
+
+1. Confirme `dotnet --version` ≥ 8. Se não houver SDK, peça para instalar o [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0).
+2. Instale a global tool:
+   ```powershell
+   dotnet tool install --global McpAzureDevOps
+   ```
+   Se já existir: `dotnet tool update --global McpAzureDevOps`
+3. **Pergunte ao usuário** (não invente):
+   - `AZDO_ORG` — nome da organização Services **ou** collection do Server (**obrigatório**)
+   - Services ou Server on-premises?
+   - `AZDO_PROJECT` — projeto padrão (recomendado)
+   - `AZDO_TENANT_ID` — GUID do tenant Entra (Services; senão usa `organizations`)
+   - `AZDO_CLIENT_ID` — app registration da empresa (opcional; default = Azure CLI público `04b07795-8ddb-461a-bbee-02f9e1bf7b46`)
+4. **Não peça PAT** se SSO Entra ou Windows Integrated funcionar.
+5. Escreva o JSON no arquivo do cliente (seção [Arquivos de configuração](#arquivos-de-configuração-por-cliente)).
+6. Peça para **reiniciar** Cursor / Gemini / Claude / VS Code.
+7. Valide com `core_list_projects`. Na primeira chamada o **navegador abre** o login Entra (Services).
+8. Fluxo diário: `start_work` (PBI + branch + PR). Não encadeie 4 tools se `start_work` resolver.
+
+Transport: **stdio**. Logs em **stderr**. Tokens **nunca** em stdout.
+
+---
+
+## Requisitos
+
+- Windows (SSO Entra com cache DPAPI; Server com WIA)
+- .NET **8+** SDK para global tool; .NET **10+** SDK para `dotnet dnx`
+- Conta com acesso à org/collection
+- Services: consentimento Entra na API Azure DevOps (`user_impersonation`)
+- Server: usuário de domínio; `AZDO_ALLOW_HOSTS` com o hostname TFS se não for `*.dev.azure.com`
+
+---
+
+## Instalação
+
+### Global tool (.NET 8+) — recomendado
 
 ```powershell
 dotnet tool install --global McpAzureDevOps
+dotnet tool update --global McpAzureDevOps
+where.exe mcp-azuredevops
 ```
 
-Gemini / Cursor (`mcp.json`):
+O executável fica em `%USERPROFILE%\.dotnet\tools\mcp-azuredevops.exe` (precisa estar no `PATH`).
+
+### dotnet dnx (.NET 10+ SDK)
+
+Não instala global tool. O cliente MCP chama `dotnet dnx` a cada start.
+
+```json
+{
+  "mcpServers": {
+    "azuredevops": {
+      "command": "dotnet",
+      "args": ["dnx", "McpAzureDevOps", "--yes", "--source", "https://api.nuget.org/v3/index.json"],
+      "env": {
+        "AZDO_ORG": "sua-org",
+        "AZDO_TENANT_ID": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+        "AZDO_PROJECT": "seu-projeto"
+      }
+    }
+  }
+}
+```
+
+---
+
+## Arquivos de configuração por cliente
+
+Mesmo bloco `mcpServers` (exceto VS Code, que usa `servers`).
+
+| Cliente | Arquivo |
+|---|---|
+| **Cursor** | `%USERPROFILE%\.cursor\mcp.json` |
+| **Gemini CLI** | `%USERPROFILE%\.gemini\settings.json` |
+| **Claude Desktop** | `%APPDATA%\Claude\claude_desktop_config.json` |
+| **VS Code** | `.vscode/mcp.json` no workspace |
+
+### Cursor / Gemini / Claude — Azure DevOps Services (SSO)
 
 ```json
 {
@@ -35,6 +111,7 @@ Gemini / Cursor (`mcp.json`):
       "command": "mcp-azuredevops",
       "env": {
         "AZDO_ORG": "sua-org",
+        "AZDO_PROJECT": "seu-projeto",
         "AZDO_TENANT_ID": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
       }
     }
@@ -42,9 +119,25 @@ Gemini / Cursor (`mcp.json`):
 }
 ```
 
-Na primeira chamada, o navegador abre o login corporativo. Tokens ficam no cache DPAPI do usuário Windows.
+### VS Code Copilot
 
-## Azure DevOps Server (on-premises)
+```json
+{
+  "servers": {
+    "azuredevops": {
+      "type": "stdio",
+      "command": "mcp-azuredevops",
+      "env": {
+        "AZDO_ORG": "sua-org",
+        "AZDO_PROJECT": "seu-projeto",
+        "AZDO_TENANT_ID": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+      }
+    }
+  }
+}
+```
+
+### Azure DevOps Server (on-premises + Windows)
 
 ```json
 {
@@ -54,64 +147,187 @@ Na primeira chamada, o navegador abre o login corporativo. Tokens ficam no cache
       "env": {
         "AZDO_ORG": "DefaultCollection",
         "AZDO_BASE_URL": "https://tfs.empresa.local/DefaultCollection",
-        "AZDO_AUTH_MODE": "windows"
+        "AZDO_AUTH_MODE": "windows",
+        "AZDO_ALLOW_HOSTS": "tfs.empresa.local",
+        "AZDO_PROJECT": "seu-projeto"
       }
     }
   }
 }
 ```
 
-## Variáveis de ambiente
+`AZDO_BASE_URL` **tem** que ser HTTPS absoluto. Sem isso o MCP assume Services (`https://dev.azure.com/{org}/`).
 
-| Variável | Padrão | Descrição |
-|---|---|---|
-| `AZDO_ORG` | — | Organização (Services) ou collection (Server) |
-| `AZDO_PROJECT` | — | Projeto padrão opcional |
-| `AZDO_BASE_URL` | `https://dev.azure.com/{org}` | URL HTTPS do Server |
-| `AZDO_AUTH_MODE` | `auto` | `entra`, `device`, `windows`, `pat` |
-| `AZDO_TENANT_ID` | `organizations` | Tenant Entra ID |
-| `AZDO_CLIENT_ID` | Azure CLI público | App registration corporativa (recomendado) |
-| `AZDO_PAT` | — | Fallback PAT (não use se houver SSO) |
-| `AZDO_ENABLE_WRITES` | `true` | `false` deixa o servidor somente leitura |
-| `AZDO_ALLOW_HOSTS` | — | Hosts extras (vírgula) para Server |
-| `AZDO_API_VERSION` | `7.1` | Versão REST |
-| `AZDO_TIMEOUT_SECONDS` | `30` | Timeout HTTP |
+### Device code (RDP / jump server sem browser)
 
-## App registration (Entra ID)
+Inclua `"AZDO_AUTH_MODE": "device"`. O código aparece no **stderr**.
 
-1. App pública (SPA/desktop) no tenant
-2. Permissão delegada **Azure DevOps → user_impersonation**
-3. Redirect `http://localhost`
-4. Defina `AZDO_CLIENT_ID` e `AZDO_TENANT_ID`
+### Somente leitura
 
-O MCP usa o client ID do Azure CLI se nenhum app for informado. Empresas devem registrar o próprio app.
+`"AZDO_ENABLE_WRITES": "false"`
 
-## Garantia local (sem SSO e sem tenant)
+### PAT (último recurso)
 
-A suíte dispara as **96 ferramentas** em processo contra HTTP simulado (`StubHandler`). Não abre navegador, não pede token e não fala com a Azure.
-
-```powershell
-.\scripts\test-local.ps1
+```json
+"AZDO_AUTH_MODE": "pat",
+"AZDO_PAT": "não-commitar-este-valor"
 ```
 
-Isso cobre caminho REST, método HTTP, parsing de JSON e o opt-out de escrita (`AZDO_ENABLE_WRITES=false`). Não substitui um smoke no tenant real.
+Nunca grave PAT no Git. Prefira SSO.
+
+---
+
+## Variáveis de ambiente
+
+| Variável | Obrigatória | Padrão | Uso |
+|---|---|---|---|
+| `AZDO_ORG` | **sim** | — | Org Services ou collection Server. Alias: `AZURE_DEVOPS_ORG` |
+| `AZDO_PROJECT` | não | — | Projeto padrão (várias tools usam se `project` vier vazio) |
+| `AZDO_BASE_URL` | Server | `https://dev.azure.com/{org}/` | Collection on-premises HTTPS. Alias: `AZURE_DEVOPS_BASE_URL` |
+| `AZDO_AUTH_MODE` | não | `auto` | `auto`, `entra`/`sso`/`browser`, `device`, `windows`, `pat` |
+| `AZDO_TENANT_ID` | Services rec. | `organizations` | GUID do tenant. Alias: `AZURE_TENANT_ID` |
+| `AZDO_CLIENT_ID` | não | Azure CLI `04b07795-8ddb-461a-bbee-02f9e1bf7b46` | App pública PKCE. Alias: `AZURE_CLIENT_ID` |
+| `AZDO_PAT` | PAT | — | Aliases: `AZURE_DEVOPS_EXT_PAT`, `SYSTEM_ACCESSTOKEN` |
+| `AZDO_ENABLE_WRITES` | não | `true` | `false`/`0` bloqueia mutação |
+| `AZDO_ALLOW_HOSTS` | Server rec. | sufixos `*.dev.azure.com` | Hosts extras, vírgula |
+| `AZDO_API_VERSION` | não | `7.1` | Query `api-version` |
+| `AZDO_TIMEOUT_SECONDS` | não | `30` | Timeout HTTP |
+| `AZDO_MAX_RESPONSE_BYTES` | não | `4194304` | Truncamento |
+| `AZDO_MAX_RETRIES` | não | `3` | Retry em HTTP 429 |
+| `AZDO_COLLECTION` | não | — | Collection extra (metadado) |
+
+`auto`: Services → Entra interativo; Server sem PAT → Windows; Server com PAT → PAT.
+
+---
+
+## App registration Entra ID (corporativo)
+
+Recomendado no lugar do client do Azure CLI.
+
+1. Entra ID → App registrations → New registration  
+2. Tipo: **aplicação pública** / desktop (sem secret)  
+3. Redirect URI: `http://localhost`  
+4. API permissions → **Azure DevOps** → `user_impersonation` (delegated)  
+5. Admin consent se a política exigir  
+6. Application (client) ID → `AZDO_CLIENT_ID`  
+7. Directory (tenant) ID → `AZDO_TENANT_ID`
+
+Scope usado: `499b84ac-1321-427f-aa17-267ca6975798/.default`. Fluxo **PKCE**. Sem client secret no pacote.
+
+Cache: `%LOCALAPPDATA%\McpAzureDevOps\` e cache nomeado `McpAzureDevOps` no Windows. Logout: apague essa pasta.
+
+---
+
+## Como o agente deve usar as ferramentas
+
+1. `core_list_projects` se não souber o projeto.  
+2. `core_list_project_teams` / `repo_list_repos_by_project` — não invente IDs.  
+3. Trabalho novo: **`start_work`** (`project`, `title`, `repositoryId`; opcional `workItemType` default `Task`, `sourceBranchName`/`targetBranchName` default `main`).  
+4. PBI avulsa: `wit_create_work_item` com `fields` JSON `{"System.Title":"..."}`.  
+5. Wiki: `wiki_list_wikis` → `wiki_create_or_update_page`.  
+6. Meus PRs: `repo_list_my_pull_requests`. Merge: `repo_complete_pull_request` (respeita policy).  
+7. Arquivo na branch: `repo_commit_file`.  
+8. Print na PBI: `wit_upload_attachment`.  
+9. Search/AdvSec/Test Plans podem falhar sem licença — trate como degradação, não como bug do MCP.
+
+Prefixo no cliente: `mcp_azuredevops_start_work` (o prefixo varia; o **nome da tool** é `start_work`).
+
+---
+
+## Catálogo (96)
+
+### Fluxo
+
+| Tool | Faz |
+|---|---|
+| `start_work` | Cria work item + branch `wi-{id}-{slug}` + PR e liga o WI ao PR |
+
+### Core
+
+`core_list_projects`, `core_list_project_teams`, `core_get_identity_ids`
+
+### Repos
+
+Leitura: `repo_list_repos_by_project`, `repo_get_repo_by_name_or_id`, `repo_list_branches_by_repo`, `repo_list_my_branches_by_repo`, `repo_get_branch_by_name`, `repo_search_commits`, `repo_list_pull_requests_by_repo_or_project`, `repo_list_pull_requests_by_commits`, `repo_get_pull_request_by_id`, `repo_get_pull_request_changes`, `repo_get_file_content`, `repo_list_directory`, `repo_list_pull_request_threads`, `repo_list_pull_request_thread_comments`, `repo_list_my_pull_requests`, `repo_list_pull_request_policies`
+
+Escrita: `repo_create_branch`, `repo_create_pull_request`, `repo_update_pull_request`, `repo_update_pull_request_reviewers`, `repo_vote_pull_request`, `repo_create_pull_request_thread`, `repo_update_pull_request_thread`, `repo_reply_to_comment`, `repo_commit_file`, `repo_complete_pull_request`
+
+### Work items
+
+Leitura: `wit_get_work_item`, `wit_get_work_items_batch_by_ids`, `wit_get_work_item_type`, `wit_get_work_item_attachment`, `wit_list_work_item_comments`, `wit_list_work_item_revisions`, `wit_my_work_items`, `wit_get_work_items_for_iteration`, `wit_list_backlogs`, `wit_list_backlog_work_items`, `wit_get_query`, `wit_get_query_results_by_id`, `wit_query_by_wiql`
+
+Escrita: `wit_create_work_item`, `wit_update_work_item`, `wit_update_work_items_batch`, `wit_add_child_work_items`, `wit_work_items_link`, `wit_work_item_unlink`, `wit_add_artifact_link`, `wit_link_work_item_to_pull_request`, `wit_add_work_item_comment`, `wit_update_work_item_comment`, `wit_upload_attachment`
+
+### Wiki
+
+`wiki_list_wikis`, `wiki_get_wiki`, `wiki_list_pages`, `wiki_get_page`, `wiki_get_page_content`, `wiki_create_or_update_page`
+
+### Pipelines
+
+Leitura: `pipelines_get_builds`, `pipelines_get_build_status`, `pipelines_get_build_log`, `pipelines_get_build_log_by_id`, `pipelines_get_build_changes`, `pipelines_get_build_definitions`, `pipelines_get_build_definition_revisions`, `pipelines_get_run`, `pipelines_list_runs`, `pipelines_list_artifacts`, `pipelines_download_artifact`
+
+Escrita: `pipelines_create_pipeline`, `pipelines_run_pipeline`, `pipelines_update_build_stage`
+
+### Work (sprints / capacidade)
+
+`work_list_iterations`, `work_list_team_iterations`, `work_get_team_settings`, `work_get_team_capacity`, `work_get_iteration_capacities`, `work_create_iterations`, `work_assign_iterations`, `work_update_team_capacity`
+
+### Test plans
+
+`testplan_list_test_plans`, `testplan_list_test_suites`, `testplan_list_test_cases`, `testplan_show_test_results_from_build_id`, `testplan_create_test_plan`, `testplan_create_test_suite`, `testplan_add_test_cases_to_suite`, `testplan_create_test_case`, `testplan_update_test_case_steps`
+
+### Search (serviço de Search habilitado)
+
+`search_code`, `search_wiki`, `search_workitem`
+
+### Advanced Security (Services)
+
+`advsec_get_alerts`, `advsec_get_alert_details`
+
+---
+
+## Prompts que o usuário pode colar
+
+- “Lista os projetos da org e os repositórios do projeto X.”
+- “Abre uma Task ‘Corrigir timeout na API’ no repo Y e já cria o PR.” (`start_work`)
+- “Quais PRs eu tenho abertos? Completa o PR 42 se a policy passou.”
+- “Cria/atualiza a página wiki `/runbooks/deploy` com este markdown.”
+- “Anexa este texto como `log.txt` no work item 1288.”
+- “Mostra o log do último build que falhou na pipeline Z.”
+
+---
+
+## Troubleshooting
+
+| Sintoma | O que fazer |
+|---|---|
+| `Defina AZDO_ORG` | Falta env no JSON do cliente |
+| Navegador não abre | `AZDO_AUTH_MODE=device` ou conferir PATH de `mcp-azuredevops` |
+| `Host não autorizado` | Server: `AZDO_ALLOW_HOSTS=tfs.empresa.local` e URL HTTPS |
+| `AZDO_ENABLE_WRITES=false` | Tirou escrita de propósito; remova a var ou use `true` |
+| Search/AdvSec 404 | Licença/edição; siga sem essas tools |
+| Token velho | Apague `%LOCALAPPDATA%\McpAzureDevOps\` |
+| `command not found` | `dotnet tool install --global McpAzureDevOps` e reabra o terminal; `%USERPROFILE%\.dotnet\tools` no PATH |
+| Cliente não vê as tools | Reinicie o app MCP; confira `command` vs `dotnet dnx` |
+
+Testes locais (sem SSO, sem tenant): no clone, `.\scripts\test-local.ps1`.
+
+---
 
 ## Segurança
 
-- Identidade delegada: o MCP não eleva permissões
-- Allowlist de hosts + TLS obrigatório
-- Tokens no cache protegido do SO, nunca em stdout
-- Escrita é o caminho normal (work items, wiki, PR). `AZDO_ENABLE_WRITES=false` é opt-out somente leitura
-- Search, Advanced Security e Test Plans dependem da edição/licença
+- TLS obrigatório; allowlist anti-SSRF  
+- Segredos redatados nas respostas  
+- Retry em 429  
+- Identidade delegada  
+- stdout MCP limpo (logs em stderr)
 
-## Documentação
+---
 
-| Guia | Conteúdo |
-|---|---|
-| [Instalação](docs/instalacao.md) | NuGet, requisitos, SSO |
-| [Configuração MCP](docs/configuracao-mcp.md) | Gemini, Cursor, Claude, VS Code |
-| [Ferramentas](docs/ferramentas.md) | Catálogo das 96 tools |
-| [Publicação NuGet](docs/publicacao-nuget.md) | Pack e Trusted Publisher |
+## Pacotes relacionados
+
+- SQL Server (Windows auth, leitura): https://github.com/SouzaMatheus-dev/mcp-sqlserver — NuGet `McpSqlServer`  
+- Dynatrace (SSO Grail): https://github.com/SouzaMatheus-dev/mcp-dynatrace — NuGet `McpDynatrace`
 
 ## Licença
 

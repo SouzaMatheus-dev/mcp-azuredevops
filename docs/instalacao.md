@@ -1,5 +1,7 @@
 # Instalação
 
+Passo a passo completo (incluindo instruções para o modelo configurar sozinho): [README da raiz](../README.md).
+
 ## Requisitos
 
 - .NET 8 SDK ou superior (global tool) / .NET 10 SDK (`dotnet dnx`)

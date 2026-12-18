@@ -1,5 +1,7 @@
 # Ferramentas (96)
 
+Catálogo com contexto de uso para o modelo: [README da raiz](../README.md).
+
 Nomes MCP (o cliente prefixa o servidor, ex.: `mcp_azureDevOps_core_list_projects`).
 
 Escrita ligada por padrão. `AZDO_ENABLE_WRITES=false` deixa o servidor somente leitura.
