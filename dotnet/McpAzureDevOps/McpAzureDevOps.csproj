@@ -9,7 +9,7 @@
     <AssemblyName>McpAzureDevOps</AssemblyName>
 
     <PackageId>McpAzureDevOps</PackageId>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <Authors>matneves</Authors>
     <Company>SouzaMatheus-dev</Company>
     <Description>Servidor MCP corporativo para Azure DevOps Services e Server com SSO Entra ID (delegado) e autenticação Windows. 96 ferramentas de repos, pipelines, work items, wiki, search, test plans e advanced security.</Description>
