@@ -1,4 +1,4 @@
-# Ferramentas (105)
+# Ferramentas (106)
 
 Catálogo com contexto de uso para o modelo: [README da raiz](../README.md).
 
@@ -115,8 +115,42 @@ Escrita: `wit_create_work_item`, `wit_update_work_item`, `wit_update_work_items_
 
 PRs e builds exigem projeto (`project` ou `AZDO_PROJECT`). Cada seção é independente: se uma falhar, as outras voltam normalmente, `status` fica `partial` e o motivo aparece em `warnings`.
 
-## Work (8)
+## Work (9)
 
-Leitura: `work_list_iterations`, `work_list_team_iterations`, `work_get_team_settings`, `work_get_team_capacity`, `work_get_iteration_capacities`
+Leitura: `work_list_iterations`, `work_list_team_iterations`, `work_get_team_settings`, `work_get_team_capacity`, `work_get_iteration_capacities`, `work_sprint_report`
 
 Escrita: `work_create_iterations`, `work_assign_iterations`, `work_update_team_capacity`
+
+### `work_sprint_report`
+
+Relatório completo de uma sprint em uma chamada, somente leitura. O texto do relatório fica com o cliente; a ferramenta entrega os números.
+
+```json
+{ "project": "{projeto}", "team": "{time}", "iteration": "current" }
+```
+
+`iteration` aceita `current` (padrão), `previous`, o nome (`Sprint 12`), o caminho (`Projeto\Sprint 12`) ou o ID. Sem `team`, usa o time padrão do projeto.
+
+| Seção | Conteúdo |
+|---|---|
+| `sprint.calendar` | Dias úteis (pelos dias de trabalho do time, descontando folgas do time), decorridos, restantes, `%` decorrido |
+| `summary.requirements` | Total, concluídos, em andamento, não iniciados, esforço total e concluído, `%` de conclusão; `planned`/`plannedDone`/`plannedCompletionPercent` consideram só o que estava na sprint no início |
+| `summary.tasks` | Total, concluídas, em andamento, não iniciadas |
+| `summary` (horas) | Trabalho restante × capacidade restante, saldo e `overcommitted` |
+| `people` | Por pessoa: itens, concluídos, trabalho restante e concluído, capacidade diária, folgas, capacidade restante, saldo, `overloaded` |
+| `activities` | Por atividade: tasks, trabalho restante × capacidade restante |
+| `scopeChange` | Itens que entraram depois do primeiro dia e itens que saíram (com a sprint para onde foram) |
+| `burndown` | Por dia: itens, itens abertos, horas restantes, esforço total e aberto |
+| `attention` | Bloqueados, parados (em andamento há `staleDays`+ dias sem mudar de estado), sem responsável, requisitos não iniciados após metade da sprint, tasks abertas sem trabalho restante |
+| `cycleTime` | Média, mediana, máximo e os 3 mais lentos (ativação → fechamento) dos requisitos concluídos |
+| `items` | Lista dos itens com nível (requisito/task), pai, categoria e estimativas (`includeItems=false` omite) |
+
+Funciona em qualquer processo (Agile, Scrum, CMMI, Basic ou herdado):
+
+- Concluído/em andamento vem da **categoria de estado** de cada tipo (`Proposed`, `InProgress`, `Resolved`, `Completed`, `Removed`), não do nome do estado. `Resolved` conta como concluído; `Removed` sai das contas.
+- Requisito × task vem da **configuração de backlog do time**.
+- Esforço: o primeiro preenchido entre Story Points, Effort e Size, ou o campo de `effortField`.
+- Atividade: `activityField` (padrão `Microsoft.VSTS.Common.Activity`).
+- Bloqueio: tags em `blockedTags` (padrão `Blocked,Bloqueado,Impedimento,Impediment`) ou o campo `Blocked = Yes`.
+
+`scopeChange`, `burndown` e o "planejado" dependem do Analytics. Sem ele (Server sem a extensão, permissão), as demais seções continuam, `status` fica `partial` e o motivo vai para `warnings`.

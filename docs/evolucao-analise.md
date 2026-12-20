@@ -41,6 +41,12 @@ Critérios usados para aceitar uma proposta:
 
 `AZDO_PROJECT` continua sendo o projeto padrão quando o parâmetro é omitido. É configuração explícita do usuário, não suposição do servidor; as respostas das ferramentas novas informam o `scope` usado.
 
+## 0.3.0: relatório de sprint
+
+`work_sprint_report` consolida em uma chamada o que antes exigia de 5 a 10 (iterações, work items, capacidade, folgas, backlog, Analytics), com cálculo determinístico. Isso torna o relatório reprodutível e barato em tokens. Não usa nomes de estado fixos: depende das categorias de estado e da configuração de backlog do time, então serve a qualquer processo. A narrativa do relatório continua com o cliente MCP.
+
+Correção junto: `work_list_team_iterations` enviava `timeframe` em vez de `$timeframe`, e o filtro era ignorado.
+
 ## Backlog
 
 - `analytics_query_odata` com modelos de consulta prontos (cycle time por tipo, aging do WIP), se o uso real mostrar repetição.

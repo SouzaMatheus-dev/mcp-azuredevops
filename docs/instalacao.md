@@ -43,7 +43,7 @@ O código aparece no stderr do cliente MCP.
 .\scripts\test-local.ps1
 ```
 
-Exercita as 105 ferramentas contra HTTP simulado. Não precisa de organização Azure DevOps nem de login Entra.
+Exercita as 106 ferramentas contra HTTP simulado. Não precisa de organização Azure DevOps nem de login Entra.
 
 ## Logout / limpar cache
 
