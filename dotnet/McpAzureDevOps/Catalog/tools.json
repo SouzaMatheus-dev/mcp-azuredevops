@@ -103,5 +103,6 @@
   {"name":"work_get_team_settings","area":"work","method":"GET","path":"{project}/{team}/_apis/work/teamsettings","risk":"read","edition":"all"},
   {"name":"work_list_iterations","area":"work","method":"GET","path":"{project}/_apis/wit/classificationnodes/Iterations","risk":"read","edition":"all"},
   {"name":"work_list_team_iterations","area":"work","method":"GET","path":"{project}/{team}/_apis/work/teamsettings/iterations","risk":"read","edition":"all"},
+  {"name":"work_sprint_report","area":"work","method":"GET","path":"{project}/{team}/_apis/work/teamsettings/iterations/{iterationId}/workitems","risk":"read","edition":"all"},
   {"name":"work_update_team_capacity","area":"work","method":"PATCH","path":"{project}/{team}/_apis/work/teamsettings/iterations/{iterationId}/capacities/{teamMemberId}","risk":"write","edition":"all"}
 ]

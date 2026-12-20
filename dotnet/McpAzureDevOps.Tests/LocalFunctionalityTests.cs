@@ -137,6 +137,11 @@ public sealed class LocalFunctionalityTests
             return "App";
         }
 
+        if (toolName is "work_sprint_report" && parameter.Name is "team")
+        {
+            return "App";
+        }
+
         if (toolName is "wit_add_artifact_link" && parameter.Name is "artifactUri")
         {
             return "vstfs:///Build/Build/1";

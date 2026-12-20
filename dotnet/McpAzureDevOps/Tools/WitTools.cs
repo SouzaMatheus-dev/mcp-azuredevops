@@ -183,13 +183,24 @@ public sealed class WitTools
             warnings.Add($"A consulta retornou {ids.Count} IDs (= top). Pode haver mais resultados; aumente top ou refine o filtro.");
         }
 
+        var items = await GetWorkItemsAsync(ids, fields);
+        if (items.Count < ids.Count)
+        {
+            warnings.Add($"{ids.Count - items.Count} work item(s) não retornados no detalhamento (sem permissão ou removidos).");
+        }
+
+        return new WiqlResult(queryType, items, relations, isComplete, warnings);
+    }
+
+    internal async Task<List<JsonElement>> GetWorkItemsAsync(IEnumerable<int> ids, IReadOnlyList<string>? fields)
+    {
         var items = new List<JsonElement>();
-        foreach (var chunk in ids.Chunk(MaxBatchSize))
+        foreach (var chunk in ids.Distinct().Chunk(MaxBatchSize))
         {
             using var batch = JsonDocument.Parse(await _client.PostAsync("_apis/wit/workitemsbatch", new
             {
                 ids = chunk,
-                fields,
+                fields = fields is { Count: > 0 } ? fields : null,
                 errorPolicy = "omit",
             }));
             if (batch.RootElement.TryGetProperty("value", out var values) && values.ValueKind == JsonValueKind.Array)
@@ -198,12 +209,7 @@ public sealed class WitTools
             }
         }
 
-        if (items.Count < ids.Count)
-        {
-            warnings.Add($"{ids.Count - items.Count} work item(s) não retornados no detalhamento (sem permissão ou removidos).");
-        }
-
-        return new WiqlResult(queryType, items, relations, isComplete, warnings);
+        return items;
     }
 
     internal sealed record WiqlResult(string? QueryType, List<JsonElement> Items, object? Relations, bool IsComplete, List<string> Warnings);

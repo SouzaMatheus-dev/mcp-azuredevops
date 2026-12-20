@@ -8,10 +8,10 @@ namespace McpAzureDevOps.Tests;
 public sealed class ToolCatalogTests
 {
     [Fact]
-    public void Manifest_has_exactly_105_unique_tools()
+    public void Manifest_has_exactly_106_unique_tools()
     {
-        Assert.Equal(105, ToolCatalog.All.Count);
-        Assert.Equal(105, ToolCatalog.Names.Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(106, ToolCatalog.All.Count);
+        Assert.Equal(106, ToolCatalog.Names.Distinct(StringComparer.Ordinal).Count());
     }
 
     [Fact]
@@ -28,6 +28,6 @@ public sealed class ToolCatalogTests
 
         var missing = ToolCatalog.Names.Where(n => !names.Contains(n)).ToArray();
         Assert.True(missing.Length == 0, "Ferramentas sem implementação: " + string.Join(", ", missing));
-        Assert.Equal(105, names.Count);
+        Assert.Equal(106, names.Count);
     }
 }

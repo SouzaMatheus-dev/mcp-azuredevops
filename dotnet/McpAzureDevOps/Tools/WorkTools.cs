@@ -21,9 +21,9 @@ public sealed class WorkTools
     public Task<string> ListIterations(string project, int? depth = 2) =>
         _client.GetAsync($"{Uri.EscapeDataString(project)}/_apis/wit/classificationnodes/Iterations", QueryParams.Of(("$depth", depth ?? 2)));
 
-    [McpServerTool(Name = "work_list_team_iterations"), Description("Lista iterações atribuídas a um time.")]
+    [McpServerTool(Name = "work_list_team_iterations"), Description("Lista iterações atribuídas a um time. timeframe=current retorna só a sprint atual.")]
     public Task<string> ListTeamIterations(string project, string team, string? timeframe = null) =>
-        _client.GetAsync($"{Uri.EscapeDataString(project)}/{Uri.EscapeDataString(team)}/_apis/work/teamsettings/iterations", QueryParams.Of(("timeframe", timeframe)));
+        _client.GetAsync($"{Uri.EscapeDataString(project)}/{Uri.EscapeDataString(team)}/_apis/work/teamsettings/iterations", QueryParams.Of(("$timeframe", timeframe)));
 
     [McpServerTool(Name = "work_get_team_settings"), Description("Obtém configurações de um time (iteration, backlog, area).")]
     public Task<string> GetTeamSettings(string project, string? team = null)
