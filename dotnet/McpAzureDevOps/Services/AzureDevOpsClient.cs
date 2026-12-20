@@ -44,8 +44,8 @@ public sealed class AzureDevOpsClient
     public Task<string> PostAsync(string path, object? body, IDictionary<string, string?>? query = null, string? apiVersion = null, string? hostKind = null, string? contentType = null, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, path, query, body, apiVersion, hostKind, cancellationToken, contentType);
 
-    public Task<string> PatchAsync(string path, object? body, IDictionary<string, string?>? query = null, string? apiVersion = null, string? hostKind = null, string? contentType = null, CancellationToken cancellationToken = default) =>
-        SendAsync(HttpMethod.Patch, path, query, body, apiVersion, hostKind, cancellationToken, contentType);
+    public Task<string> PatchAsync(string path, object? body, IDictionary<string, string?>? query = null, string? apiVersion = null, string? hostKind = null, string? contentType = null, IDictionary<string, string>? headers = null, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Patch, path, query, body, apiVersion, hostKind, cancellationToken, contentType, headers);
 
     public Task<string> PutAsync(string path, object? body, IDictionary<string, string?>? query = null, string? apiVersion = null, string? hostKind = null, string? contentType = null, IDictionary<string, string>? headers = null, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Put, path, query, body, apiVersion, hostKind, cancellationToken, contentType, headers);
@@ -71,6 +71,26 @@ public sealed class AzureDevOpsClient
         IDictionary<string, string>? headers = null)
     {
         using var response = await SendCoreAsync(method, path, query, body, apiVersion, hostKind, cancellationToken, contentType, headers);
+        return await ReadPayloadAsync(response, cancellationToken);
+    }
+
+    public async Task<ApiResponse> SendWithHeadersAsync(
+        HttpMethod method,
+        string path,
+        IDictionary<string, string?>? query = null,
+        object? body = null,
+        IDictionary<string, string>? headers = null,
+        string? apiVersion = null,
+        string? contentType = null,
+        CancellationToken cancellationToken = default)
+    {
+        using var response = await SendCoreAsync(method, path, query, body, apiVersion, hostKind: null, cancellationToken, contentType, headers);
+        var etag = response.Headers.TryGetValues("ETag", out var values) ? values.FirstOrDefault() : null;
+        return new ApiResponse(await ReadPayloadAsync(response, cancellationToken), etag);
+    }
+
+    private async Task<string> ReadPayloadAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+    {
         var payload = await response.Content.ReadAsStringAsync(cancellationToken);
         if (payload.Length > _config.MaxResponseBytes)
         {
@@ -80,7 +100,13 @@ public sealed class AzureDevOpsClient
         return string.IsNullOrWhiteSpace(payload) ? "{\"ok\":true}" : SecretRedactor.Redact(payload);
     }
 
-    private async Task<HttpResponseMessage> SendCoreAsync(
+    public async Task<string> GetAbsoluteAsync(Uri uri, CancellationToken cancellationToken = default)
+    {
+        using var response = await SendCoreAsync(HttpMethod.Get, uri, body: null, cancellationToken);
+        return await ReadPayloadAsync(response, cancellationToken);
+    }
+
+    private Task<HttpResponseMessage> SendCoreAsync(
         HttpMethod method,
         string path,
         IDictionary<string, string?>? query,
@@ -89,9 +115,17 @@ public sealed class AzureDevOpsClient
         string? hostKind,
         CancellationToken cancellationToken,
         string? contentType = null,
+        IDictionary<string, string>? headers = null) =>
+        SendCoreAsync(method, BuildUri(path, query, apiVersion ?? _config.ApiVersion, hostKind), body, cancellationToken, contentType, headers);
+
+    private async Task<HttpResponseMessage> SendCoreAsync(
+        HttpMethod method,
+        Uri uri,
+        object? body,
+        CancellationToken cancellationToken,
+        string? contentType = null,
         IDictionary<string, string>? headers = null)
     {
-        var uri = BuildUri(path, query, apiVersion ?? _config.ApiVersion, hostKind);
         _allowList.EnsureAllowed(uri);
 
         HttpResponseMessage? response = null;
@@ -130,7 +164,21 @@ public sealed class AzureDevOpsClient
                 }
             }
 
-            response = await _http.SendAsync(request, cancellationToken);
+            var idempotent = method == HttpMethod.Get || method == HttpMethod.Head;
+            try
+            {
+                response = await _http.SendAsync(request, cancellationToken);
+            }
+            catch (Exception ex) when (idempotent && attempt < _config.MaxRetries && !cancellationToken.IsCancellationRequested && ex is HttpRequestException or TaskCanceledException)
+            {
+                await Task.Delay(Backoff(attempt, retryAfter: null), cancellationToken);
+                continue;
+            }
+            catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                throw new AzureDevOpsHttpException(HttpStatusCode.RequestTimeout, $"Timeout após {_config.TimeoutSeconds}s em {method} {uri.AbsolutePath}. Ajuste AZDO_TIMEOUT_SECONDS se a consulta for pesada.");
+            }
+
             if (response.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.MovedPermanently or HttpStatusCode.RedirectKeepVerb or HttpStatusCode.TemporaryRedirect or HttpStatusCode.PermanentRedirect)
             {
                 var location = response.Headers.Location;
@@ -145,9 +193,11 @@ public sealed class AzureDevOpsClient
                 throw new InvalidOperationException($"Redirecionamento recusado para {target.Host}.");
             }
 
-            if ((int)response.StatusCode == 429 && attempt < _config.MaxRetries)
+            var transient = (int)response.StatusCode == 429
+                || (idempotent && response.StatusCode is HttpStatusCode.BadGateway or HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout);
+            if (transient && attempt < _config.MaxRetries)
             {
-                var delay = response.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(Math.Pow(2, attempt + 1));
+                var delay = Backoff(attempt, response.Headers.RetryAfter?.Delta);
                 response.Dispose();
                 await Task.Delay(delay, cancellationToken);
                 continue;
@@ -156,9 +206,11 @@ public sealed class AzureDevOpsClient
             if (!response.IsSuccessStatusCode)
             {
                 var error = await response.Content.ReadAsStringAsync(cancellationToken);
-                var message = SecretRedactor.Redact($"HTTP {(int)response.StatusCode} {response.ReasonPhrase}: {error}");
+                var status = response.StatusCode;
+                var activity = response.Headers.TryGetValues("ActivityId", out var ids) ? $" (ActivityId: {ids.FirstOrDefault()})" : string.Empty;
+                var message = SecretRedactor.Redact($"HTTP {(int)status} {response.ReasonPhrase}{Hint(status)}: {error}{activity}");
                 response.Dispose();
-                throw new InvalidOperationException(message);
+                throw new AzureDevOpsHttpException(status, message);
             }
 
             return response;
@@ -166,6 +218,30 @@ public sealed class AzureDevOpsClient
 
         throw new InvalidOperationException("Falha após retentativas no Azure DevOps.");
     }
+
+    internal TimeSpan RetryBaseDelay { get; set; } = TimeSpan.FromSeconds(1);
+
+    private static readonly TimeSpan MaxRetryAfter = TimeSpan.FromSeconds(60);
+
+    private TimeSpan Backoff(int attempt, TimeSpan? retryAfter)
+    {
+        if (retryAfter is { } serverDelay)
+        {
+            return serverDelay > MaxRetryAfter ? MaxRetryAfter : serverDelay;
+        }
+
+        var exponential = RetryBaseDelay.TotalMilliseconds * Math.Pow(2, attempt);
+        return TimeSpan.FromMilliseconds(exponential * (0.5 + Random.Shared.NextDouble() * 0.5));
+    }
+
+    private static string Hint(HttpStatusCode status) => status switch
+    {
+        HttpStatusCode.Unauthorized => " [não autenticado: refaça o login SSO ou apague %LOCALAPPDATA%\\McpAzureDevOps]",
+        HttpStatusCode.Forbidden => " [sem permissão: a identidade autenticada não tem acesso a este recurso]",
+        HttpStatusCode.NotFound => " [não encontrado ou sem permissão de leitura]",
+        HttpStatusCode.Conflict or HttpStatusCode.PreconditionFailed => " [conflito de versão: o recurso mudou desde a leitura]",
+        _ => string.Empty,
+    };
 
     public Uri BuildUri(string path, IDictionary<string, string?>? query, string apiVersion, string? hostKind)
     {
@@ -175,6 +251,7 @@ public sealed class AzureDevOpsClient
             "advsec" => ReplaceSubdomain("advsec"),
             "vssps" => ReplaceSubdomain("vssps"),
             "vsaex" => ReplaceSubdomain("vsaex"),
+            "analytics" => ReplaceSubdomain("analytics"),
             _ => _config.BaseUri,
         };
 
@@ -197,18 +274,36 @@ public sealed class AzureDevOpsClient
 
     private static string BuildQuery(IDictionary<string, string?>? query, string apiVersion)
     {
-        var pairs = new List<string> { "api-version=" + Uri.EscapeDataString(apiVersion) };
+        var pairs = new List<string>();
+        if (!string.IsNullOrWhiteSpace(apiVersion))
+        {
+            pairs.Add("api-version=" + Uri.EscapeDataString(apiVersion));
+        }
+
         if (query is not null)
         {
             foreach (var (key, value) in query)
             {
                 if (!string.IsNullOrWhiteSpace(value))
                 {
-                    pairs.Add($"{Uri.EscapeDataString(key)}={Uri.EscapeDataString(value)}");
+                    pairs.Add($"{Uri.EscapeDataString(key).Replace("%24", "$")}={Uri.EscapeDataString(value)}");
                 }
             }
         }
 
         return string.Join("&", pairs);
     }
+}
+
+public sealed record ApiResponse(string Body, string? ETag);
+
+public sealed class AzureDevOpsHttpException : InvalidOperationException
+{
+    public AzureDevOpsHttpException(HttpStatusCode statusCode, string message)
+        : base(message)
+    {
+        StatusCode = statusCode;
+    }
+
+    public HttpStatusCode StatusCode { get; }
 }

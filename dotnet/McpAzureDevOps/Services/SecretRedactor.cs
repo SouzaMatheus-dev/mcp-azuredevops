@@ -21,12 +21,13 @@ public static partial class SecretRedactor
         return redacted;
     }
 
-    [GeneratedRegex(@"Authorization:\s*Bearer\s+\S+", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"Authorization:\s*Bearer\s+[^\s""']+", RegexOptions.IgnoreCase)]
     private static partial Regex BearerRegex();
 
-    [GeneratedRegex(@"Authorization:\s*Basic\s+\S+", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"Authorization:\s*Basic\s+[^\s""']+", RegexOptions.IgnoreCase)]
     private static partial Regex BasicRegex();
 
-    [GeneratedRegex(@"(pat|token|secret|password|apikey)\s*[:=]\s*\S+", RegexOptions.IgnoreCase)]
+    // Pagination keys such as $skiptoken and continuationToken are preceded by a letter and must survive redaction.
+    [GeneratedRegex(@"((?<![a-z])(?:pat|token|secret|password|apikey)\s*[:=]\s*)[^\s""'&,;}\]]+", RegexOptions.IgnoreCase)]
     private static partial Regex PatLikeRegex();
 }

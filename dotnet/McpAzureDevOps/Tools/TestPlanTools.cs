@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Text.Json;
 using McpAzureDevOps.Services;
 using ModelContextProtocol.Server;
 
@@ -106,12 +107,14 @@ public sealed class TestPlanTools
     }
 
     [McpServerTool(Name = "testplan_update_test_case_steps"), Description("Atualiza os passos de um test case.")]
-    public Task<string> UpdateTestCaseSteps(int id, string steps, bool confirm = true, string? project = null)
+    public Task<string> UpdateTestCaseSteps([Description(EntityRefs.IdDescription)] JsonElement id, string steps, bool confirm = true, string? project = null)
     {
         _writes.EnsureAllowed("testplan_update_test_case_steps", confirm);
-        var prefix = string.IsNullOrWhiteSpace(project) ? string.Empty : Uri.EscapeDataString(project) + "/";
+        var testCase = EntityRefs.Resolve(id, EntityKind.WorkItem, _client.Config);
+        var projectName = string.IsNullOrWhiteSpace(project) ? testCase.Project : project;
+        var prefix = string.IsNullOrWhiteSpace(projectName) ? string.Empty : Uri.EscapeDataString(projectName) + "/";
         return _client.PatchAsync(
-            $"{prefix}_apis/wit/workitems/{id}",
+            $"{prefix}_apis/wit/workitems/{testCase.RequireId()}",
             new[] { new { op = "add", path = "/fields/Microsoft.VSTS.TCM.Steps", value = steps } },
             contentType: "application/json-patch+json");
     }

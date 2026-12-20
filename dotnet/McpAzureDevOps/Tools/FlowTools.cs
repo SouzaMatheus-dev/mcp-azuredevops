@@ -53,7 +53,7 @@ public sealed class FlowTools
             description,
             workItems: workItemId.ToString());
         var pullRequestId = ReadInt(prJson, "pullRequestId");
-        var linkJson = await _wit.LinkWorkItemToPullRequest(project, repositoryId, pullRequestId, workItemId, confirm);
+        var linkJson = await _wit.LinkWorkItemToPullRequestCore(project, repositoryId, pullRequestId, workItemId);
 
         return JsonUtil.Serialize(new
         {

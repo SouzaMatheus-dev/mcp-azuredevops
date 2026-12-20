@@ -27,9 +27,11 @@ internal sealed class StubHandler : HttpMessageHandler
             return Task.FromResult(Callback(request));
         }
 
-        return Task.FromResult(new HttpResponseMessage(StatusCode)
+        var response = new HttpResponseMessage(StatusCode)
         {
             Content = new StringContent(Response, Encoding.UTF8, "application/json"),
-        });
+        };
+        response.Headers.TryAddWithoutValidation("ETag", "\"stub-etag\"");
+        return Task.FromResult(response);
     }
 }

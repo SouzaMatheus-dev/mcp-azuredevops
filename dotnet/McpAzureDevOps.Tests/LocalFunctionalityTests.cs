@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Runtime.ExceptionServices;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using McpAzureDevOps.Catalog;
 using McpAzureDevOps.Services;
@@ -146,12 +147,21 @@ public sealed class LocalFunctionalityTests
             return "App";
         }
 
+        if (parameter.Name is "repositoryId" or "wikiIdentifier" && toolName is not "repo_list_pull_requests_by_repo_or_project")
+        {
+            return "App";
+        }
+
         if (parameter.HasDefaultValue)
         {
             return parameter.DefaultValue;
         }
 
         var type = Nullable.GetUnderlyingType(parameter.ParameterType) ?? parameter.ParameterType;
+        if (type == typeof(JsonElement))
+        {
+            return JsonSerializer.SerializeToElement(1);
+        }
         if (type == typeof(bool))
         {
             return true;
@@ -174,6 +184,8 @@ public sealed class LocalFunctionalityTests
             "updates" when toolName is "wit_update_work_items_batch" => """[{"id":1,"fields":{"System.Title":"teste-local"}}]""",
             "updates" => """{"System.Title":"teste-local"}""",
             "items" => """[{"System.Title":"filho"}]""",
+            "tasks" => """[{"title":"Implementar","activity":"Development","remainingWork":4}]""",
+            "url" => "https://dev.azure.com/contoso/App/_workitems/edit/1",
             "iterations" when toolName is "work_assign_iterations" => """[{"id":"1","path":"App\\Sprint 1"}]""",
             "iterations" => """[{"name":"Sprint 1","startDate":"2026-01-01","finishDate":"2026-01-14"}]""",
             "activities" => """[{"name":"Development","capacityPerDay":6}]""",
