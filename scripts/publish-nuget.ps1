@@ -1,7 +1,7 @@
 param(
     [Parameter(Mandatory = $true)]
     [string]$ApiKey,
-    [string]$Version = "0.2.0",
+    [string]$Version = "0.3.0",
     [string]$Project = "dotnet/McpAzureDevOps/McpAzureDevOps.csproj",
     [string]$Output = "dotnet/nupkg"
 )
