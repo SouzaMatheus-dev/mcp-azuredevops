@@ -37,8 +37,10 @@ public sealed class SprintReportTests
         var requirements = summary.GetProperty("requirements");
         Assert.Equal(3, requirements.GetProperty("total").GetInt32());
         Assert.Equal(1, requirements.GetProperty("done").GetInt32());
-        Assert.Equal(2, requirements.GetProperty("planned").GetInt32());
-        Assert.Equal(50, requirements.GetProperty("plannedCompletionPercent").GetDouble());
+        Assert.Equal(33.3, requirements.GetProperty("completionPercent").GetDouble());
+        Assert.Equal(3, requirements.GetProperty("planned").GetInt32());
+        Assert.Equal(1, requirements.GetProperty("plannedDone").GetInt32());
+        Assert.Equal(33.3, requirements.GetProperty("plannedCompletionPercent").GetDouble());
         Assert.Equal(1, requirements.GetProperty("addedAfterStart").GetInt32());
         Assert.Equal(8, requirements.GetProperty("effortTotal").GetDouble());
         Assert.Equal(3, summary.GetProperty("tasks").GetProperty("total").GetInt32());
@@ -191,7 +193,7 @@ public sealed class SprintReportTests
             if (path.EndsWith("/workitemsbatch"))
             {
                 var body = request.Content!.ReadAsStringAsync().Result;
-                if (body.Contains("\"fields\""))
+                if (body.Contains("99"))
                 {
                     return Json("""{"value":[{"id":99,"fields":{"System.Title":"Movido","System.WorkItemType":"User Story","System.State":"New","System.IterationPath":"App\\Sprint 13"}}]}""");
                 }

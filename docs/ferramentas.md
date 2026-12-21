@@ -134,7 +134,7 @@ Relatório completo de uma sprint em uma chamada, somente leitura. O texto do re
 | Seção | Conteúdo |
 |---|---|
 | `sprint.calendar` | Dias úteis (pelos dias de trabalho do time, descontando folgas do time), decorridos, restantes, `%` decorrido |
-| `summary.requirements` | Total, concluídos, em andamento, não iniciados, esforço total e concluído, `%` de conclusão; `planned`/`plannedDone`/`plannedCompletionPercent` consideram só o que estava na sprint no início |
+| `summary.requirements` | Total, concluídos, em andamento, não iniciados, esforço total e concluído, `%` de conclusão; `planned`/`plannedDone`/`plannedCompletionPercent` usam os requisitos do primeiro dia, inclusive os que saíram depois; `total`/`done`/`completionPercent` descrevem o escopo atual |
 | `summary.tasks` | Total, concluídas, em andamento, não iniciadas |
 | `summary` (horas) | Trabalho restante × capacidade restante, saldo e `overcommitted` |
 | `people` | Por pessoa: itens, concluídos, trabalho restante e concluído, capacidade diária, folgas, capacidade restante, saldo, `overloaded` |

@@ -95,9 +95,17 @@ public sealed class SprintReportTools
         }
 
         var removedFromSprint = new List<object>();
+        var removedRows = new List<Row>();
         if (analytics?.RemovedIds is { Count: > 0 } removedIds)
         {
-            var removedItems = await _wit.GetWorkItemsAsync(removedIds.Except(ids.All), ["System.Id", "System.Title", "System.WorkItemType", "System.State", "System.IterationPath"]);
+            var removedItems = await _wit.GetWorkItemsAsync(removedIds.Except(ids.All), fields: null);
+            var missingTypes = removedItems.Select(i => Str(Fields(i), "System.WorkItemType")).OfType<string>().Where(t => !categories.ContainsKey(t)).Distinct();
+            foreach (var pair in await StateCategoriesAsync(projectName, missingTypes, warnings))
+            {
+                categories[pair.Key] = pair.Value;
+            }
+
+            removedRows.AddRange(removedItems.Select(item => ToRow(item, categories, backlog, ids.Children, effortField, activityField, blocked, today)));
             removedFromSprint.AddRange(removedItems.Select(i => new
             {
                 id = Int(i, "id"),
@@ -114,7 +122,11 @@ public sealed class SprintReportTools
         var activities = ByActivity(tasks, capacity);
         var cycle = CycleTimes(requirements.Count > 0 ? requirements : live);
         var addedIds = analytics?.AddedIds ?? [];
-        var plannedRequirements = analytics is null ? null : requirements.Where(r => !addedIds.Contains(r.Id)).ToList();
+        var plannedRequirements = analytics is null
+            ? null
+            : requirements.Where(r => !addedIds.Contains(r.Id))
+                .Concat(removedRows.Where(r => r.Level == "requirement" && !addedIds.Contains(r.Id)))
+                .ToList();
 
         var report = new
         {

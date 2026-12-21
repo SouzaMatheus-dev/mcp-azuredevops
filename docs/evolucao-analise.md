@@ -47,6 +47,10 @@ Critérios usados para aceitar uma proposta:
 
 Correção junto: `work_list_team_iterations` enviava `timeframe` em vez de `$timeframe`, e o filtro era ignorado.
 
+## 0.3.1: planejado da sprint
+
+`planned`, `plannedDone` e `plannedCompletionPercent` passam a usar os requisitos do primeiro dia, inclusive os que saíram da sprint depois. Mover uma história incompleta para outra sprint deixa de melhorar o percentual. `total`, `done` e `completionPercent` continuam descrevendo o escopo atual.
+
 ## Backlog
 
 - `analytics_query_odata` com modelos de consulta prontos (cycle time por tipo, aging do WIP), se o uso real mostrar repetição.
