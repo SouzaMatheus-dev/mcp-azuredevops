@@ -13,7 +13,7 @@ public sealed record CurrentIdentity(
 
     public static async Task<CurrentIdentity> GetAsync(AzureDevOpsClient client)
     {
-        using var doc = JsonDocument.Parse(await client.GetAsync("_apis/connectionData"));
+        using var doc = JsonDocument.Parse(await client.GetAsync("_apis/connectionData", apiVersion: "7.1-preview.1"));
         if (!doc.RootElement.TryGetProperty("authenticatedUser", out var user) || Text(user, "id") is not { } id)
         {
             throw new InvalidOperationException("connectionData não retornou authenticatedUser; verifique a autenticação.");

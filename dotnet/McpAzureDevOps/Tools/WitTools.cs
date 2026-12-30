@@ -53,10 +53,33 @@ public sealed class WitTools
         _client.GetAsync($"{Uri.EscapeDataString(project)}/_apis/wit/workitemtypes/{Uri.EscapeDataString(workItemType)}");
 
     [McpServerTool(Name = "wit_get_work_item_attachment"), Description("Obtém metadados/conteúdo de um anexo de work item.")]
-    public Task<string> GetWorkItemAttachment(string id, string? fileName = null, bool download = false) =>
-        _client.GetAsync($"_apis/wit/attachments/{Uri.EscapeDataString(id)}", QueryParams.Of(
+    public async Task<string> GetWorkItemAttachment(string id, string? fileName = null, bool download = false)
+    {
+        var payload = await _client.GetAsync($"_apis/wit/attachments/{Uri.EscapeDataString(id)}", QueryParams.Of(
             ("fileName", fileName),
             ("download", download)));
+        if (!download)
+        {
+            return JsonUtil.Serialize(new
+            {
+                id,
+                fileName,
+                download = false,
+                bytes = payload.Length,
+                content = (string?)null,
+                note = "download=false omite o conteúdo. Passe download=true para o anexo, ainda sujeito a limite.",
+            });
+        }
+
+        const int maxChars = 32_000;
+        if (payload.Length <= maxChars)
+        {
+            return payload;
+        }
+
+        return payload[..maxChars] +
+               $"\n[truncated] Exibidos {maxChars} de {payload.Length} caracteres. Use download=false para só metadados.";
+    }
 
     [McpServerTool(Name = "wit_list_work_item_comments"), Description("Lista comentários de um work item.")]
     public Task<string> ListWorkItemComments([Description(EntityRefs.IdDescription)] JsonElement workItemId, string? project = null, int? top = null)
@@ -79,7 +102,7 @@ public sealed class WitTools
     public Task<string> MyWorkItems(string project, bool? includeCompleted = null, int? top = 50, string? type = "assignedtome") =>
         _client.GetAsync($"{Uri.EscapeDataString(project)}/_apis/work/predefinedQueries/{Uri.EscapeDataString(type ?? "assignedtome")}", QueryParams.Of(
             ("includeCompleted", includeCompleted),
-            ("$top", top)));
+            ("$top", top)), apiVersion: "7.1-preview.1");
 
     [McpServerTool(Name = "wit_get_work_items_for_iteration"), Description("Lista work items de uma iteração.")]
     public Task<string> GetWorkItemsForIteration(string project, string iterationId, string? team = null)

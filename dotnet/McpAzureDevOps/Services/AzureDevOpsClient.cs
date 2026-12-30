@@ -94,7 +94,8 @@ public sealed class AzureDevOpsClient
         var payload = await response.Content.ReadAsStringAsync(cancellationToken);
         if (payload.Length > _config.MaxResponseBytes)
         {
-            payload = payload[.._config.MaxResponseBytes] + "\n[truncated]";
+            payload = payload[.._config.MaxResponseBytes] +
+                      $"\n[truncated] Exibidos {_config.MaxResponseBytes} bytes. Refine a consulta ou reduza o payload.";
         }
 
         return string.IsNullOrWhiteSpace(payload) ? "{\"ok\":true}" : SecretRedactor.Redact(payload);

@@ -1,6 +1,7 @@
 [
   {"name":"advsec_get_alert_details","area":"advsec","method":"GET","path":"{project}/_apis/alert/alerts/{alertId}","risk":"read","edition":"services"},
   {"name":"advsec_get_alerts","area":"advsec","method":"GET","path":"{project}/_apis/alert/alerts","risk":"read","edition":"services"},
+  {"name":"analisar_pull_request","area":"flow","method":"GET","path":"{project}/_apis/git/repositories/{repositoryId}/pullRequests/{pullRequestId}/threads","risk":"read","edition":"all"},
   {"name":"analytics_query_odata","area":"analytics","method":"GET","path":"{project}/_odata/{version}/{entitySet}","risk":"read","edition":"all"},
   {"name":"core_get_current_identity","area":"core","method":"GET","path":"_apis/connectionData","risk":"read","edition":"all"},
   {"name":"core_get_identity_ids","area":"core","method":"GET","path":"_apis/identities","risk":"read","edition":"all"},

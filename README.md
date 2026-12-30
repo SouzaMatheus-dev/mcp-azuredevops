@@ -6,7 +6,7 @@
 [![License](https://img.shields.io/github/license/SouzaMatheus-dev/mcp-azuredevops?color=blue)](https://github.com/SouzaMatheus-dev/mcp-azuredevops/blob/main/LICENSE)
 
 Servidor MCP (Model Context Protocol) **stdio** para **Azure DevOps Services** e **Azure DevOps Server**.
-Pacote NuGet: [`McpAzureDevOps`](https://www.nuget.org/packages/McpAzureDevOps). Comando: `mcp-azuredevops`. **106 ferramentas**.
+Pacote NuGet: [`McpAzureDevOps`](https://www.nuget.org/packages/McpAzureDevOps). Comando: `mcp-azuredevops`. **107 ferramentas**.
 
 | Edição | Autenticação | URL |
 |---|---|---|
@@ -14,7 +14,7 @@ Pacote NuGet: [`McpAzureDevOps`](https://www.nuget.org/packages/McpAzureDevOps).
 | **Server** (on-premises) | Windows Integrated (Kerberos/NTLM) | `AZDO_BASE_URL` HTTPS da collection |
 | Fallback | PAT só se `AZDO_AUTH_MODE=pat` ou `AZDO_PAT` no Server | — |
 
-Escrita **ligada por padrão** (PBI, wiki, PR, branch). `AZDO_ENABLE_WRITES=false` deixa somente leitura.
+Escrita **ligada por padrão** (PBI, wiki, PR, branch). `AZDO_ENABLE_WRITES` é só uma trava local do MCP: a autorização real continua sendo o PAT, o SSO Entra, o Windows Integrated ou o device code da pessoa. `AZDO_ENABLE_WRITES=false` deixa somente leitura no processo MCP.
 O MCP usa a identidade do usuário logado; **não eleva permissão**.
 
 Repositório: https://github.com/SouzaMatheus-dev/mcp-azuredevops
@@ -188,7 +188,7 @@ Nunca grave PAT no Git. Prefira SSO.
 | `AZDO_TENANT_ID` | Services rec. | `organizations` | GUID do tenant. Alias: `AZURE_TENANT_ID` |
 | `AZDO_CLIENT_ID` | não | Azure CLI `04b07795-8ddb-461a-bbee-02f9e1bf7b46` | App pública PKCE. Alias: `AZURE_CLIENT_ID` |
 | `AZDO_PAT` | PAT | — | Aliases: `AZURE_DEVOPS_EXT_PAT`, `SYSTEM_ACCESSTOKEN` |
-| `AZDO_ENABLE_WRITES` | não | `true` | `false`/`0` bloqueia mutação |
+| `AZDO_ENABLE_WRITES` | não | `true` | Trava local do MCP. `false`/`0` bloqueia mutação. Não substitui PAT/SSO |
 | `AZDO_ALLOW_HOSTS` | Server rec. | sufixos `*.dev.azure.com` | Hosts extras, vírgula |
 | `AZDO_API_VERSION` | não | `7.1` | Query `api-version` |
 | `AZDO_TIMEOUT_SECONDS` | não | `30` | Timeout HTTP |
@@ -244,7 +244,7 @@ Prefixo no cliente: `mcp_azuredevops_start_work` (o prefixo varia; o **nome da t
 
 ---
 
-## Catálogo (106)
+## Catálogo (107)
 
 ### Fluxo
 
@@ -257,6 +257,7 @@ Prefixo no cliente: `mcp_azuredevops_start_work` (o prefixo varia; o **nome da t
 | `wiki_update_page_by_id` | Atualiza página wiki pelo ID ou URL, com ETag automático |
 | `core_resolve_entity` | Interpreta URL de work item, PR, build, wiki, commit ou repositório |
 | `get_developer_workbench` | Resumo do dia: work items, PRs, revisões pendentes, builds com falha e próximas ações |
+| `analisar_pull_request` | PR, policies, votos, threads e veredito READY/BLOCKED numa chamada |
 | `repo_validate_merge_readiness` | Policies, votos, threads e conflitos → `ready` + `blockers` |
 | `analytics_query_odata` | OData do Analytics (somente leitura) para histórico e métricas |
 | `work_sprint_report` | Relatório de sprint: capacidade × restante, concluído × planejado, escopo, burndown, bloqueios, cycle time |
@@ -271,13 +272,13 @@ Prefixo no cliente: `mcp_azuredevops_start_work` (o prefixo varia; o **nome da t
 
 ### Repos
 
-Leitura: `repo_list_repos_by_project`, `repo_get_repo_by_name_or_id`, `repo_list_branches_by_repo`, `repo_list_my_branches_by_repo`, `repo_get_branch_by_name`, `repo_search_commits`, `repo_list_pull_requests_by_repo_or_project`, `repo_list_pull_requests_by_commits`, `repo_get_pull_request_by_id`, `repo_get_pull_request_changes`, `repo_get_pull_request_diff`, `repo_validate_merge_readiness`, `repo_get_file_content`, `repo_list_directory`, `repo_list_pull_request_threads`, `repo_list_pull_request_thread_comments`, `repo_list_my_pull_requests`, `repo_list_pull_request_policies`
+Leitura: `repo_list_repos_by_project` (`repoNameFilter` filtra no MCP), `repo_get_repo_by_name_or_id`, `repo_list_branches_by_repo`, `repo_list_my_branches_by_repo`, `repo_get_branch_by_name`, `repo_search_commits`, `repo_list_pull_requests_by_repo_or_project`, `repo_list_pull_requests_by_commits` (padrão `lastMergeCommit`), `repo_get_pull_request_by_id`, `repo_get_pull_request_changes`, `repo_get_pull_request_diff`, `repo_validate_merge_readiness`, `repo_get_file_content`, `repo_list_directory`, `repo_list_pull_request_threads`, `repo_list_pull_request_thread_comments`, `repo_list_my_pull_requests`, `repo_list_pull_request_policies`
 
 Escrita: `repo_create_branch`, `repo_create_pull_request`, `repo_update_pull_request`, `repo_update_pull_request_reviewers`, `repo_vote_pull_request`, `repo_create_pull_request_thread`, `repo_update_pull_request_thread`, `repo_reply_to_comment`, `repo_commit_file`, `repo_complete_pull_request`
 
 ### Work items
 
-Leitura: `wit_get_work_item`, `wit_get_work_items_batch_by_ids`, `wit_get_work_item_type`, `wit_get_work_item_attachment`, `wit_list_work_item_comments`, `wit_list_work_item_revisions`, `wit_my_work_items`, `wit_get_work_items_for_iteration`, `wit_list_backlogs`, `wit_list_backlog_work_items`, `wit_get_query`, `wit_get_query_results_by_id`, `wit_query_by_wiql`
+Leitura: `wit_get_work_item`, `wit_get_work_items_batch_by_ids`, `wit_get_work_item_type`, `wit_get_work_item_attachment` (`download=false` omite o conteúdo), `wit_list_work_item_comments`, `wit_list_work_item_revisions`, `wit_my_work_items`, `wit_get_work_items_for_iteration`, `wit_list_backlogs`, `wit_list_backlog_work_items`, `wit_get_query`, `wit_get_query_results_by_id`, `wit_query_by_wiql`
 
 Escrita: `wit_create_work_item`, `wit_update_work_item`, `wit_update_work_items_batch`, `wit_add_child_work_items`, `wit_create_child_tasks_batch`, `wit_work_items_link`, `wit_work_item_unlink`, `wit_add_artifact_link`, `wit_link_work_item_to_pull_request`, `wit_add_work_item_comment`, `wit_update_work_item_comment`, `wit_upload_attachment`
 

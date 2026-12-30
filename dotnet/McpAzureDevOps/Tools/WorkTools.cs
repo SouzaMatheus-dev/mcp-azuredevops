@@ -37,8 +37,49 @@ public sealed class WorkTools
         _client.GetAsync($"{Uri.EscapeDataString(project)}/{Uri.EscapeDataString(team)}/_apis/work/teamsettings/iterations/{Uri.EscapeDataString(iterationId)}/capacities");
 
     [McpServerTool(Name = "work_get_iteration_capacities"), Description("Obtém capacidades de todos os times em uma iteração.")]
-    public Task<string> GetIterationCapacities(string project, string iterationId) =>
-        _client.GetAsync($"{Uri.EscapeDataString(project)}/_apis/work/iterations/{Uri.EscapeDataString(iterationId)}/capacities", apiVersion: "7.1-preview.1");
+    public async Task<string> GetIterationCapacities(string project, string iterationId)
+    {
+        try
+        {
+            return await _client.GetAsync(
+                $"{Uri.EscapeDataString(project)}/_apis/work/iterations/{Uri.EscapeDataString(iterationId)}/capacities",
+                apiVersion: "7.1-preview.1");
+        }
+        catch (AzureDevOpsHttpException ex) when ((int)ex.StatusCode == 404)
+        {
+            var teamsJson = await _client.GetAsync($"_apis/projects/{Uri.EscapeDataString(project)}/teams");
+            using var doc = JsonDocument.Parse(teamsJson);
+            var teams = doc.RootElement.TryGetProperty("value", out var value) && value.ValueKind == JsonValueKind.Array
+                ? value.EnumerateArray().Select(team => team.TryGetProperty("name", out var name) ? name.GetString() : null)
+                    .Where(name => !string.IsNullOrWhiteSpace(name))
+                    .Cast<string>()
+                    .Take(20)
+                    .ToList()
+                : [];
+            var capacities = new List<object>();
+            foreach (var team in teams)
+            {
+                try
+                {
+                    var json = await _client.GetAsync(
+                        $"{Uri.EscapeDataString(project)}/{Uri.EscapeDataString(team)}/_apis/work/teamsettings/iterations/{Uri.EscapeDataString(iterationId)}/capacities");
+                    capacities.Add(new { team, capacities = JsonSerializer.Deserialize<object>(json) });
+                }
+                catch (AzureDevOpsHttpException teamEx)
+                {
+                    capacities.Add(new { team, error = teamEx.Message });
+                }
+            }
+
+            return JsonUtil.Serialize(new
+            {
+                project,
+                iterationId,
+                fallback = "rota por time",
+                teams = capacities,
+            });
+        }
+    }
 
     [McpServerTool(Name = "work_create_iterations"), Description("Cria iterações no projeto. JSON: [{name,startDate,finishDate}].")]
     public async Task<string> CreateIterations(string project, string iterations, bool confirm = true)

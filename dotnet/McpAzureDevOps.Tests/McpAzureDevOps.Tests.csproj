@@ -21,4 +21,8 @@
     <ProjectReference Include="..\McpAzureDevOps\McpAzureDevOps.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="..\..\README.md" Link="README.md" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

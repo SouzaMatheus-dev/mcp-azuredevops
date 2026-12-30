@@ -40,10 +40,7 @@ public sealed class WikiTools
 
     [McpServerTool(Name = "wiki_get_page"), Description("Obtém metadados de uma página wiki (sem conteúdo).")]
     public Task<string> GetPage(string wikiIdentifier, string project, string path, string? recursionLevel = null) =>
-        _client.GetAsync($"{Uri.EscapeDataString(project)}/_apis/wiki/wikis/{Uri.EscapeDataString(wikiIdentifier)}/pages", QueryParams.Of(
-            ("path", path),
-            ("recursionLevel", recursionLevel),
-            ("includeContent", false)));
+        GetWikiPageWithFallback(project, wikiIdentifier, path, includeContent: false, recursionLevel);
 
     [McpServerTool(Name = "wiki_get_page_content"), Description("Obtém o conteúdo de uma página wiki por path, por ID (pageId) ou por URL (navegador ou REST).")]
     public Task<string> GetPageContent(
@@ -87,9 +84,7 @@ public sealed class WikiTools
             throw new InvalidOperationException("Informe pageId, url ou wikiIdentifier+project.");
         }
 
-        return _client.GetAsync($"{Uri.EscapeDataString(project)}/_apis/wiki/wikis/{Uri.EscapeDataString(wikiIdentifier)}/pages", QueryParams.Of(
-            ("path", path ?? "/"),
-            ("includeContent", true)));
+        return GetWikiPageWithFallback(project, wikiIdentifier, path, includeContent: true);
     }
 
     [McpServerTool(Name = "wiki_create_or_update_page"), Description("Cria ou atualiza uma página wiki pelo path. O ETag (If-Match) é resolvido automaticamente: se a página existe, é atualizada; senão, é criada.")]
@@ -213,6 +208,40 @@ public sealed class WikiTools
             diff = diff.Text,
             note = "Nada foi gravado. Para aplicar, chame novamente sem dryRun (opcionalmente com este etag para garantir que a página não mudou).",
         }));
+    }
+
+    private async Task<string> GetWikiPageWithFallback(
+        string project,
+        string wikiIdentifier,
+        string? path,
+        bool includeContent,
+        string? recursionLevel = null)
+    {
+        var normalized = NormalizeWikiPath(path);
+        try
+        {
+            return await _client.GetAsync(
+                $"{Uri.EscapeDataString(project)}/_apis/wiki/wikis/{Uri.EscapeDataString(wikiIdentifier)}/pages",
+                QueryParams.Of(
+                    ("path", normalized),
+                    ("recursionLevel", recursionLevel),
+                    ("includeContent", includeContent)));
+        }
+        catch (AzureDevOpsHttpException ex) when ((int)ex.StatusCode == 404 && !normalized.EndsWith(".md", StringComparison.OrdinalIgnoreCase))
+        {
+            return await _client.GetAsync(
+                $"{Uri.EscapeDataString(project)}/_apis/wiki/wikis/{Uri.EscapeDataString(wikiIdentifier)}/pages",
+                QueryParams.Of(
+                    ("path", normalized.TrimEnd('/') + ".md"),
+                    ("recursionLevel", recursionLevel),
+                    ("includeContent", includeContent)));
+        }
+    }
+
+    private static string NormalizeWikiPath(string? path)
+    {
+        var value = string.IsNullOrWhiteSpace(path) ? "/" : path.Trim();
+        return value.StartsWith('/') ? value : "/" + value;
     }
 
     private string PagesPath(string? project, string wikiIdentifier)
