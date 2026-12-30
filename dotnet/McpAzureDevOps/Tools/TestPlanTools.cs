@@ -33,8 +33,32 @@ public sealed class TestPlanTools
         _client.GetAsync($"{Uri.EscapeDataString(project)}/_apis/testplan/Plans/{planid}/Suites/{suiteid}/TestCase", apiVersion: "7.1");
 
     [McpServerTool(Name = "testplan_show_test_results_from_build_id"), Description("Lista resultados de teste de um build.")]
-    public Task<string> ShowTestResultsFromBuildId(string project, int buildid) =>
-        _client.GetAsync($"{Uri.EscapeDataString(project)}/_apis/test/runs", QueryParams.Of(("buildId", buildid)));
+    public async Task<string> ShowTestResultsFromBuildId(string project, int buildid, int top = 50)
+    {
+        var json = await _client.GetAsync($"{Uri.EscapeDataString(project)}/_apis/test/runs", QueryParams.Of(("buildId", buildid)));
+        using var doc = JsonDocument.Parse(json);
+        if (!doc.RootElement.TryGetProperty("value", out var value) || value.ValueKind != JsonValueKind.Array)
+        {
+            return json.Length <= 32_000 ? json : json[..32_000] + "\n[truncated] Refine com top.";
+        }
+
+        var runs = value.EnumerateArray().Take(Math.Clamp(top, 1, 100)).Select(run => new
+        {
+            id = run.TryGetProperty("id", out var id) ? id.ToString() : null,
+            name = run.TryGetProperty("name", out var name) ? name.GetString() : null,
+            state = run.TryGetProperty("state", out var state) ? state.GetString() : null,
+            totalTests = run.TryGetProperty("totalTests", out var total) ? total.ToString() : null,
+            incompleteTests = run.TryGetProperty("incompleteTests", out var incomplete) ? incomplete.ToString() : null,
+        }).ToList();
+        return JsonUtil.Serialize(new
+        {
+            buildId = buildid,
+            shown = runs.Count,
+            total = value.GetArrayLength(),
+            truncated = value.GetArrayLength() > runs.Count,
+            runs,
+        });
+    }
 
     [McpServerTool(Name = "testplan_create_test_plan"), Description("Cria um test plan.")]
     public Task<string> CreateTestPlan(

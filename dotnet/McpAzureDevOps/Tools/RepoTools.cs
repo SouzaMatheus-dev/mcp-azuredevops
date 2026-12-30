@@ -18,12 +18,31 @@ public sealed class RepoTools
     }
 
     [McpServerTool(Name = "repo_list_repos_by_project"), Description("Lista repositórios Git de um projeto.")]
-    public Task<string> ListReposByProject(string project, string? repoNameFilter = null, int? skip = null, int? top = null) =>
-        _client.GetAsync($"{Uri.EscapeDataString(project)}/_apis/git/repositories", QueryParams.Of(
+    public async Task<string> ListReposByProject(string project, string? repoNameFilter = null, int? skip = null, int? top = null)
+    {
+        var json = await _client.GetAsync($"{Uri.EscapeDataString(project)}/_apis/git/repositories", QueryParams.Of(
             ("includeHidden", false),
             ("$skip", skip),
-            ("$top", top),
-            ("name", repoNameFilter)));
+            ("$top", string.IsNullOrWhiteSpace(repoNameFilter) ? top : null)));
+        if (string.IsNullOrWhiteSpace(repoNameFilter))
+        {
+            return json;
+        }
+
+        using var doc = JsonDocument.Parse(json);
+        if (!doc.RootElement.TryGetProperty("value", out var value) || value.ValueKind != JsonValueKind.Array)
+        {
+            return json;
+        }
+
+        var filtered = value.EnumerateArray()
+            .Where(repo => repo.TryGetProperty("name", out var name) &&
+                           (name.GetString() ?? "").Contains(repoNameFilter.Trim(), StringComparison.OrdinalIgnoreCase))
+            .Take(top ?? 100)
+            .Select(repo => JsonSerializer.Deserialize<object>(repo.GetRawText()))
+            .ToList();
+        return JsonUtil.Serialize(new { count = filtered.Count, value = filtered, filter = repoNameFilter.Trim() });
+    }
 
     [McpServerTool(Name = "repo_get_repo_by_name_or_id"), Description("Obtém um repositório pelo nome ou ID.")]
     public Task<string> GetRepoByNameOrId(string project, string repositoryNameOrId) =>
@@ -145,7 +164,7 @@ public sealed class RepoTools
     }
 
     [McpServerTool(Name = "repo_list_pull_requests_by_commits"), Description("Encontra pull requests que contém os commits informados.")]
-    public Task<string> ListPullRequestsByCommits(string project, string repository, string commits, string? queryType = "lastMergedCommit")
+    public Task<string> ListPullRequestsByCommits(string project, string repository, string commits, string? queryType = "lastMergeCommit")
     {
         var ids = commits.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         var body = new { queries = new[] { new { items = ids, type = queryType } } };
@@ -553,7 +572,7 @@ public sealed class RepoTools
     [McpServerTool(Name = "repo_list_my_pull_requests"), Description("Lista pull requests do usuário autenticado na organização.")]
     public async Task<string> ListMyPullRequests(string? status = "active", int? top = 25)
     {
-        var connection = await _client.GetAsync("_apis/connectionData");
+        var connection = await _client.GetAsync("_apis/connectionData", apiVersion: "7.1-preview.1");
         using var doc = JsonDocument.Parse(connection);
         var creatorId = doc.RootElement.GetProperty("authenticatedUser").GetProperty("id").GetString();
         return await _client.GetAsync("_apis/git/pullrequests", QueryParams.Of(
@@ -594,6 +613,24 @@ public sealed class RepoTools
         return await _client.PostAsync(
             $"{pr.Path}/threads/{threadId}/comments",
             new { content, parentCommentId = 1, commentType = 1 });
+    }
+
+    [McpServerTool(Name = "analisar_pull_request"), Description("Uma chamada: dados do PR, policies, votos, threads e se está pronto para merge. Use antes de abrir diff, threads e policies em separado.")]
+    public async Task<string> AnalyzePullRequest(
+        [Description(EntityRefs.IdDescription)] JsonElement pullRequestId,
+        string? repositoryId = null,
+        string? project = null)
+    {
+        var readiness = await ValidateMergeReadiness(pullRequestId, repositoryId, project);
+        using var doc = JsonDocument.Parse(readiness);
+        var ready = doc.RootElement.TryGetProperty("ready", out var flag) && flag.ValueKind == JsonValueKind.True;
+        return JsonUtil.Serialize(new
+        {
+            tool = "analisar_pull_request",
+            verdict = ready ? "READY" : "BLOCKED",
+            next = ready ? "repo_get_pull_request_diff só se a revisão de código ainda for necessária" : "resolver blockers antes de completar",
+            readiness = JsonSerializer.Deserialize<object>(readiness),
+        });
     }
 
     [McpServerTool(Name = "repo_validate_merge_readiness"), Description(
